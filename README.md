@@ -30,7 +30,7 @@ type: custom:ha-dash-card
 # personal settings: see src/config.ts
 ```
 
-Kiosk Mode (separate card-mod/HACS plugin) hides the HA header and sidebar for the wall user only:
+Kiosk Mode (a separate Marketplace/HACS plugin) hides the HA header and sidebar for the wall user only:
 
 ```yaml
 kiosk_mode:
