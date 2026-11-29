@@ -5,6 +5,7 @@ import { useHass } from './hass';
 import { Clock } from './sections/Clock';
 import { Weather } from './sections/Weather';
 import { Price } from './sections/Price';
+import { Calendar } from './sections/Calendar';
 
 /** When the connection to HA drops: clock shows "Offline · N min", everything else dims to 45 %. */
 function useOfflineSince(): number | undefined {
@@ -50,9 +51,7 @@ export function App() {
       {/* Middle + right over Lights */}
       <div style={{ display: 'grid', gridTemplateRows: `minmax(0, 1fr) ${size.lightsHeight}px`, gap: space.gap, minHeight: 0, ...dim }}>
         <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 360fr) minmax(0, 470fr)', gap: space.gap, minHeight: 0 }}>
-          <Card>
-            <Todo name="Calendar" />
-          </Card>
+          <Calendar />
           <Card>
             <Todo name="Climate / Car / Vacuum / Maintenance" />
           </Card>

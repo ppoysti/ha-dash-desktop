@@ -94,6 +94,17 @@ export function createMockHass(onChange: (h: Hass) => void): Hass {
         const spot = [21.7, 19.5, 16, 12.8, 10.4, 8.6, 6.1, 4.9, 4.2, 3.8, 3.9, 4.6, 7.8, 11.9, 14.2, 12, 9.5, 7.9, 6.4, 5.8, 6.9, 9.8, 14.5, 18.7];
         return { response: { FI: spot.map((c, h) => ({ start: new Date(dayStart + h * H).toISOString(), price: c * 10 })) } } as any;
       }
+      if (msg.type === 'call_service' && msg.domain === 'calendar') {
+        const d0 = new Date(); d0.setHours(0, 0, 0, 0);
+        const at = (day: number, h: number, m = 0) => new Date(d0.getTime() + day * 86400_000 + (h * 60 + m) * 60_000).toISOString();
+        const date = (day: number) => { const d = new Date(d0.getTime() + day * 86400_000); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+        const ev = (start: string, end: string, summary: string) => ({ start, end, summary });
+        return { response: {
+          'calendar.alex': { events: [ev(at(0, 16), at(0, 17), 'Dentist'), ev(at(0, 19), at(0, 21), 'Dinner with friends'), ev(at(0, 23, 30), at(1, 0, 30), 'A long event title that wraps onto a second line and is then cut off'), ev(date(1), date(2), 'Work trip'), ev(at(2, 12), at(2, 13), 'Lunch'), ev(at(4, 18), at(4, 19), 'Gym')] },
+          'calendar.sam': { events: [ev(at(0, 17, 30), at(0, 18), 'Call'), ev(at(0, 19), at(0, 21), 'Dinner with friends'), ev(at(1, 18), at(1, 19), 'Yoga'), ev(at(5, 17), at(5, 18), 'Haircut')] },
+          'calendar.holidays': { events: [ev(date(6), date(7), 'Independence Day')] },
+        } } as any;
+      }
       console.info('[mock] callWS', msg);
       return undefined as any;
     },

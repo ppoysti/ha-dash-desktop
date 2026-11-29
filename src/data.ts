@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useHass, type Hass } from './hass';
 
 /** Run `load` now and every `everyMs`; keeps the last good value. `deps` restart it. */
-function usePolled<T>(load: (hass: Hass) => Promise<T>, everyMs: number, deps: unknown[] = []): T | undefined {
+export function usePolled<T>(load: (hass: Hass) => Promise<T>, everyMs: number, deps: unknown[] = []): T | undefined {
   const hass = useHass();
   const hassRef = useRef(hass);
   hassRef.current = hass;
@@ -30,7 +30,7 @@ export async function callWithResponse<T>(
   domain: string,
   service: string,
   data: Record<string, unknown>,
-  entityId?: string,
+  entityId?: string | string[],
 ): Promise<T> {
   const r = await hass.callWS<{ response: T }>({
     type: 'call_service',
