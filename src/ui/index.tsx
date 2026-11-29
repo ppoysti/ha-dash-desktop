@@ -126,8 +126,10 @@ export function Button({
   style?: CSSProperties;
   label?: string;
 }) {
-  const bg = disabled ? c.control : kind === 'default' ? (inArea ? c.controlInArea : c.control) : c.selected;
-  const fg = disabled ? c.disabled : kind === 'default' ? c.textSoft : c.onSelected;
+  // A disabled primary action (e.g. Clean with nothing selected) turns grey; other buttons keep their look, dimmed
+  const greyOut = disabled && kind === 'primary';
+  const bg = greyOut ? c.control : kind === 'default' ? (inArea ? c.controlInArea : c.control) : c.selected;
+  const fg = greyOut ? c.disabled : kind === 'default' ? c.textSoft : c.onSelected;
   return (
     <button
       aria-label={label}
@@ -145,6 +147,7 @@ export function Button({
         justifyContent: 'center',
         gap: space.iconText,
         minWidth: 0,
+        opacity: disabled && !greyOut ? 0.55 : 1,
         ...style,
       }}
     >

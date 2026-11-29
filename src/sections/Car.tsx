@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import {
+  mdiAlertCircleOutline,
   mdiBackspaceOutline,
+  mdiCheck,
   mdiBatteryHigh,
   mdiCalendarClock,
   mdiCarDefrostFront,
@@ -119,10 +121,88 @@ function writeSchedule(hass: Hass, change: Partial<{ days: number[]; time: strin
   return hass.callService('kia_uvo', 'schedule_charging_and_climate', data);
 }
 
+/* ---------- command guard ---------- */
+
+/**
+ * Every command to the car goes through here: the button is disabled for COOLDOWN ms after a press
+ * and shows what happened ("Sending…" → "Sent" or "Failed"), so a double tap can't send twice.
+ * Kept outside React so switching views doesn't reset it.
+ */
+const COOLDOWN = 5000;
+type CmdStatus = 'sending' | 'sent' | 'failed';
+const cmds = new Map<string, { status: CmdStatus; until: number }>();
+const listeners = new Set<() => void>();
+const notify = () => listeners.forEach((l) => l());
+
+export function useCarCommand() {
+  const [, force] = useState(0);
+  useEffect(() => {
+    const l = () => force((n) => n + 1);
+    listeners.add(l);
+    const id = setInterval(() => {
+      const now = Date.now();
+      let changed = false;
+      for (const [k, v] of cmds) if (v.status !== 'sending' && v.until <= now) (cmds.delete(k), (changed = true));
+      if (changed) notify();
+    }, 250);
+    return () => {
+      listeners.delete(l);
+      clearInterval(id);
+    };
+  }, []);
+  const status = (key: string): CmdStatus | undefined => cmds.get(key)?.status;
+  const run = (key: string, fn: () => Promise<unknown>) => {
+    if (cmds.has(key)) return;
+    cmds.set(key, { status: 'sending', until: Infinity });
+    notify();
+    fn().then(
+      () => cmds.set(key, { status: 'sent', until: Date.now() + COOLDOWN }),
+      (e) => {
+        console.warn('[ha-dash] car command failed', key, e);
+        cmds.set(key, { status: 'failed', until: Date.now() + COOLDOWN });
+      },
+    ).finally(notify);
+  };
+  return { status, run, busy: (key: string) => cmds.has(key) };
+}
+
+/** Button for a car command: disabled while sending and for 5 s after, with a status label. */
+function CmdButton({
+  k,
+  cmd,
+  onClick,
+  icon,
+  children,
+  kind = 'default',
+  inArea,
+  style,
+  label,
+}: {
+  k: string;
+  cmd: ReturnType<typeof useCarCommand>;
+  onClick: () => Promise<unknown>;
+  icon?: string;
+  children: React.ReactNode;
+  kind?: 'default' | 'on';
+  inArea?: boolean;
+  style?: React.CSSProperties;
+  label?: string;
+}) {
+  const st = cmd.status(k);
+  const fg = st === 'failed' ? c.red : kind === 'on' && !st ? c.onSelected : c.textSoft;
+  return (
+    <Button inArea={inArea} kind={st ? 'default' : kind} disabled={!!st} label={label} onClick={() => cmd.run(k, onClick)} style={{ ...style, ...(st ? { color: fg } : {}) }}>
+      {st === 'sent' ? <Icon path={mdiCheck} color={c.green} /> : st === 'failed' ? <Icon path={mdiAlertCircleOutline} color={c.red} /> : icon ? <Icon path={icon} color={fg} /> : null}
+      {st === 'sending' ? 'Sending…' : st === 'sent' ? 'Sent' : st === 'failed' ? 'Failed' : children}
+    </Button>
+  );
+}
+
 /* ---------- Car tab ---------- */
 
 export function CarMain({ open }: { open: (v: SubView) => void }) {
   const call = useCall();
+  const cmd = useCarCommand();
   const { car_image } = useConfig();
   const range = useNumber(C.range);
   const battery = useNumber(C.battery);
@@ -190,17 +270,30 @@ export function CarMain({ open }: { open: (v: SubView) => void }) {
       </div>
       <Area style={{ height: 64, flex: 'none', display: 'flex', alignItems: 'center', gap: 12, padding: '0 12px' }}>
         <button
-          onClick={() => call(dep.on ? 'switch.turn_off' : 'switch.turn_on', C.departure.enabled)}
+          onClick={() => cmd.run('dep', () => call(dep.on ? 'switch.turn_off' : 'switch.turn_on', C.departure.enabled))}
+          disabled={cmd.busy('dep')}
           aria-label="Departure 1"
           aria-pressed={dep.on}
-          style={{ width: 44, height: 44, flex: 'none', borderRadius: 12, background: dep.on ? c.selected : c.controlInArea, display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+          style={{ width: 44, height: 44, flex: 'none', borderRadius: 12, background: cmd.busy('dep') ? c.controlInArea : dep.on ? c.selected : c.controlInArea, display: 'flex', alignItems: 'center', justifyContent: 'center' }}
         >
-          <Icon path={mdiCalendarClock} size={22} color={dep.on ? c.onSelected : c.icon} />
+          <Icon
+            path={cmd.status('dep') === 'sent' ? mdiCheck : cmd.status('dep') === 'failed' ? mdiAlertCircleOutline : mdiCalendarClock}
+            size={22}
+            color={cmd.status('dep') === 'sent' ? c.green : cmd.status('dep') === 'failed' ? c.red : cmd.busy('dep') ? c.disabled : dep.on ? c.onSelected : c.icon}
+          />
         </button>
         <span style={{ flex: 1, minWidth: 0 }}>
           <span style={{ display: 'block', fontSize: 15, fontWeight: 500 }}>Departure 1</span>
           <span className="ellipsis" style={{ display: 'block', fontSize: 13, color: c.label }}>
-            {dep.on ? `On · ${daysLabel(dep.days)} · ${dep.time}${dep.climate && Number.isFinite(dep.temp) ? ` · ${fmtTemp(dep.temp)} °C` : ''}` : 'Off'}
+            {cmd.status('dep') === 'sending'
+              ? 'Sending…'
+              : cmd.status('dep') === 'sent'
+                ? 'Sent · the car confirms in a moment'
+                : cmd.status('dep') === 'failed'
+                  ? 'Failed to send'
+                  : dep.on
+                    ? `On · ${daysLabel(dep.days)} · ${dep.time}${dep.climate && Number.isFinite(dep.temp) ? ` · ${fmtTemp(dep.temp)} °C` : ''}`
+                    : 'Off'}
           </span>
         </span>
         <button
@@ -212,14 +305,20 @@ export function CarMain({ open }: { open: (v: SubView) => void }) {
         </button>
       </Area>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: space.gap, flex: 'none' }}>
-        <Button onClick={() => (locked ? open('pin') : call('lock.lock', C.lock))}>
-          <Icon path={locked ? mdiLockOpenVariantOutline : mdiLockOutline} color={c.textSoft} />
-          {locked ? 'Unlock' : 'Lock'}
-        </Button>
-        <Button kind={climateOn ? 'on' : 'default'} onClick={() => call(climateOn ? 'switch.turn_off' : 'switch.turn_on', C.climate)}>
-          <Icon path={mdiFan} color={climateOn ? c.onSelected : c.textSoft} />
+        {locked ? (
+          // Unlock goes through the PIN pad; the pad itself marks the command as sent
+          <Button disabled={cmd.busy('lock')} onClick={() => open('pin')} style={cmd.busy('lock') ? { color: c.textSoft } : undefined}>
+            {cmd.status('lock') === 'sent' ? <Icon path={mdiCheck} color={c.green} /> : <Icon path={mdiLockOpenVariantOutline} color={c.textSoft} />}
+            {cmd.status('lock') === 'sent' ? 'Sent' : cmd.status('lock') === 'sending' ? 'Sending…' : 'Unlock'}
+          </Button>
+        ) : (
+          <CmdButton k="lock" cmd={cmd} icon={mdiLockOutline} onClick={() => call('lock.lock', C.lock)}>
+            Lock
+          </CmdButton>
+        )}
+        <CmdButton k="climate" cmd={cmd} kind={climateOn ? 'on' : 'default'} icon={mdiFan} onClick={() => call(climateOn ? 'switch.turn_off' : 'switch.turn_on', C.climate)}>
           Climate
-        </Button>
+        </CmdButton>
         <Button onClick={() => open('carMore')} style={{ gap: 2, paddingLeft: 6 }}>
           More
           <Icon path={mdiChevronRight} color={c.textSoft} />
@@ -265,6 +364,19 @@ function location(hass: Hass) {
 export function CarMore({ onBack }: { onBack: () => void }) {
   const hass = useHass();
   const call = useCall();
+  const cmd = useCarCommand();
+  // Limit taps are collected and sent once, 1.5 s after the last tap
+  const [pendingLimit, setPendingLimit] = useState<Record<string, number>>({});
+  useEffect(() => {
+    const ids = Object.keys(pendingLimit);
+    if (!ids.length) return;
+    const t = setTimeout(() => {
+      for (const id of ids) cmd.run(id, () => call('number.set_value', id, { value: pendingLimit[id] }));
+      setPendingLimit({});
+    }, 1500);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [JSON.stringify(pendingLimit)]);
   const alerts = useCarAlerts();
   const updated = useStateValue(C.lastUpdated);
   const v12 = useNumber(C.battery12v);
@@ -304,21 +416,25 @@ export function CarMore({ onBack }: { onBack: () => void }) {
         </div>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: space.gap, flex: 'none' }}>
           {limits.map((l) => {
-            const v = Number(hass.states[l.id]?.state);
-            const set = (d: number) => Number.isFinite(v) && call('number.set_value', l.id, { value: Math.min(100, Math.max(50, v + d * 10)) });
+            const v = pendingLimit[l.id] ?? Number(hass.states[l.id]?.state);
+            const st = cmd.status(l.id);
+            const set = (d: number) => Number.isFinite(v) && !st && setPendingLimit((p) => ({ ...p, [l.id]: Math.min(100, Math.max(50, v + d * 10)) }));
             return (
               <Area key={l.id} style={{ height: 64, display: 'flex', alignItems: 'center', gap: 6, padding: '0 12px' }}>
                 <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
-                  <span style={{ fontSize: 13, color: c.label }}>{l.name}</span>
+                  <span style={{ fontSize: 13, color: st === 'failed' ? c.red : st === 'sent' ? c.green : c.label }}>
+                    {l.name}
+                    {pendingLimit[l.id] !== undefined ? ' · saving…' : st === 'sending' ? ' · sending…' : st === 'sent' ? ' · sent' : st === 'failed' ? ' · failed' : ''}
+                  </span>
                   <span style={{ fontSize: 22, fontWeight: 500, lineHeight: 1.2 }}>
                     {Number.isFinite(v) ? v : '–'}
                     <span className="unit">%</span>
                   </span>
                 </span>
-                <Button inArea label={`Lower ${l.name}`} onClick={() => set(-1)} style={{ width: 40 }}>
+                <Button inArea disabled={!!st} label={`Lower ${l.name}`} onClick={() => set(-1)} style={{ width: 40 }}>
                   <Icon path={mdiMinus} color={c.textSoft} />
                 </Button>
-                <Button inArea label={`Raise ${l.name}`} onClick={() => set(1)} style={{ width: 40 }}>
+                <Button inArea disabled={!!st} label={`Raise ${l.name}`} onClick={() => set(1)} style={{ width: 40 }}>
                   <Icon path={mdiPlus} color={c.textSoft} />
                 </Button>
               </Area>
@@ -331,10 +447,9 @@ export function CarMore({ onBack }: { onBack: () => void }) {
           <Icon path={mdiChevronLeft} color={c.textSoft} />
           Back
         </Button>
-        <Button onClick={() => call('button.press', C.forceRefresh)} style={{ flex: 1 }}>
-          <Icon path={mdiRefresh} color={c.textSoft} />
+        <CmdButton k="refresh" cmd={cmd} icon={mdiRefresh} onClick={() => call('button.press', C.forceRefresh)} style={{ flex: 1 }}>
           Refresh
-        </Button>
+        </CmdButton>
       </div>
     </div>
   );
@@ -348,6 +463,7 @@ let lockedUntil = 0;
 
 export function PinPad({ onDone }: { onDone: () => void }) {
   const hass = useHass();
+  const cmd = useCarCommand();
   const [pin, setPin] = useState('');
   const [msg, setMsg] = useState<string>();
   const [busy, setBusy] = useState(false);
@@ -364,6 +480,7 @@ export function PinPad({ onDone }: { onDone: () => void }) {
       // The PIN is checked by script.unlock_car in Home Assistant — never in this bundle
       await hass.callService('script', 'unlock_car', { pin: p });
       wrongTries = 0;
+      cmd.run('lock', () => Promise.resolve()); // show "Sent" on the Unlock button and block it for 5 s
       onDone();
     } catch {
       wrongTries += 1;
@@ -428,6 +545,7 @@ export function PinPad({ onDone }: { onDone: () => void }) {
 export function DepartureSettings({ onBack }: { onBack: () => void }) {
   const hass = useHass();
   const call = useCall();
+  const cmd = useCarCommand();
   const dep = useDeparture();
   const [pending, setPending] = useState<{ days?: number[]; time?: string; temp?: number }>({});
   const days = pending.days ?? dep.days;
@@ -438,7 +556,7 @@ export function DepartureSettings({ onBack }: { onBack: () => void }) {
   useEffect(() => {
     if (!Object.keys(pending).length) return;
     const id = setTimeout(() => {
-      writeSchedule(hass, pending).finally(() => setPending({}));
+      cmd.run('schedule', () => writeSchedule(hass, pending).finally(() => setPending({})));
     }, 1500);
     return () => clearTimeout(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -464,7 +582,13 @@ export function DepartureSettings({ onBack }: { onBack: () => void }) {
         <div style={{ fontSize: 16, fontWeight: 600 }}>Departure 1</div>
         <div style={{ fontSize: 13, color: c.label }}>
           {dep.on ? 'On' : 'Off'} · {daysLabel(days)} · {time}
-          {Object.keys(pending).length ? ' · saving…' : ''}
+          {Object.keys(pending).length
+            ? ' · saving…'
+            : cmd.status('schedule') === 'sent'
+              ? ' · sent'
+              : cmd.status('schedule') === 'failed'
+                ? ' · failed to send'
+                : ''}
         </div>
       </div>
       <div className="scroll" style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', gap: space.gap }}>
@@ -475,41 +599,39 @@ export function DepartureSettings({ onBack }: { onBack: () => void }) {
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', gap: 6 }}>
             {[1, 2, 3, 4, 5, 6, 0].map((d) => (
-              <Button key={d} inArea kind={days.includes(d) ? 'on' : 'default'} onClick={() => toggleDay(d)} label={DAY_SHORT[d]}>
+              <Button key={d} inArea disabled={cmd.busy('schedule')} kind={days.includes(d) ? 'on' : 'default'} onClick={() => toggleDay(d)} label={DAY_SHORT[d]}>
                 {DAY_LETTERS[d]}
               </Button>
             ))}
           </div>
         </Area>
         <Area style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: space.gap, alignItems: 'center', flex: 'none' }}>
-          <Button inArea label="Earlier" onClick={() => stepTime(-1)}>
+          <Button inArea disabled={cmd.busy('schedule')} label="Earlier" onClick={() => stepTime(-1)}>
             <Icon path={mdiMinus} size={20} color={c.textSoft} />
           </Button>
           <div style={{ gridColumn: 'span 2', textAlign: 'center' }}>
             <span style={{ fontSize: 22, fontWeight: 500, lineHeight: 1.2 }}>{time}</span>
             <span className="unit">departure</span>
           </div>
-          <Button inArea label="Later" onClick={() => stepTime(1)}>
+          <Button inArea disabled={cmd.busy('schedule')} label="Later" onClick={() => stepTime(1)}>
             <Icon path={mdiPlus} size={20} color={c.textSoft} />
           </Button>
         </Area>
         <Area style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: space.gap, alignItems: 'center', flex: 'none' }}>
-          <Button inArea kind={cl.kind} onClick={() => call(dep.climate ? 'switch.turn_off' : 'switch.turn_on', C.departure.climate)} style={{ gridColumn: 'span 2' }}>
-            <Icon path={mdiFan} color={cl.fg} />
+          <CmdButton k="depClimate" cmd={cmd} inArea kind={cl.kind} icon={mdiFan} onClick={() => call(dep.climate ? 'switch.turn_off' : 'switch.turn_on', C.departure.climate)} style={{ gridColumn: 'span 2' }}>
             Cabin climate
-          </Button>
-          <Button inArea kind={df.kind} onClick={() => call(dep.defrost ? 'switch.turn_off' : 'switch.turn_on', C.departure.defrost)} style={{ gridColumn: 'span 2' }}>
-            <Icon path={mdiCarDefrostFront} color={df.fg} />
+          </CmdButton>
+          <CmdButton k="depDefrost" cmd={cmd} inArea kind={df.kind} icon={mdiCarDefrostFront} onClick={() => call(dep.defrost ? 'switch.turn_off' : 'switch.turn_on', C.departure.defrost)} style={{ gridColumn: 'span 2' }}>
             Defrost
-          </Button>
-          <Button inArea label="Lower cabin temperature" onClick={() => stepTemp(-1)}>
+          </CmdButton>
+          <Button inArea disabled={cmd.busy('schedule')} label="Lower cabin temperature" onClick={() => stepTemp(-1)}>
             <Icon path={mdiMinus} size={20} color={c.textSoft} />
           </Button>
           <div style={{ gridColumn: 'span 2', textAlign: 'center' }}>
             <span style={{ fontSize: 22, fontWeight: 500, lineHeight: 1.2, color: tempColour(temp) }}>{Number.isFinite(temp) ? temp : '–'}</span>
             <span className="unit">°C cabin</span>
           </div>
-          <Button inArea label="Raise cabin temperature" onClick={() => stepTemp(1)}>
+          <Button inArea disabled={cmd.busy('schedule')} label="Raise cabin temperature" onClick={() => stepTemp(1)}>
             <Icon path={mdiPlus} size={20} color={c.textSoft} />
           </Button>
         </Area>

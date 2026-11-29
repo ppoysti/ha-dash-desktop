@@ -3,6 +3,7 @@ import { Card, Icon } from '../ui';
 import { c, identity, space } from '../tokens';
 import { useConfig, type DashConfig } from '../config';
 import { callWithResponse, usePolled } from '../data';
+import { useHass, type Hass } from '../hass';
 
 const DAYS = 7; // today + 6 (decisions log → Calendar)
 const WD = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -16,6 +17,8 @@ interface RawEvent {
 interface Who {
   name: string;
   colour: string;
+  /** Profile picture of the person (person.* entity_picture), if any. */
+  picture?: string;
 }
 
 interface DayEvent {
@@ -72,14 +75,18 @@ function useEvents(cfg: DashConfig) {
   );
 }
 
-function buildDays(cfg: DashConfig, data: Record<string, { events: RawEvent[] }> | undefined): Day[] {
+function buildDays(cfg: DashConfig, data: Record<string, { events: RawEvent[] }> | undefined, hass: Hass): Day[] {
   const today = startOfDay(Date.now());
   const days: Day[] = Array.from({ length: DAYS }, (_, i) => ({ date: new Date(addDays(today, i)), holidays: [], events: [] }));
   if (!data) return days;
 
   for (const cal of cfg.calendars) {
     const person = cfg.people.find((p) => p.name === cal.person);
-    const who: Who = { name: person?.name ?? cal.person ?? '?', colour: person ? identity[person.color] : c.label };
+    const who: Who = {
+      name: person?.name ?? cal.person ?? '?',
+      colour: person ? identity[person.color] : c.label,
+      picture: person ? hass.states[person.entity]?.attributes.entity_picture : undefined,
+    };
     for (const e of data[cal.entity]?.events ?? []) {
       const allDay = isDateOnly(e.start);
       const s = parse(e.start);
@@ -117,7 +124,7 @@ const hhmm = (t: number) => {
 export function Calendar() {
   const cfg = useConfig();
   const data = useEvents(cfg);
-  const days = buildDays(cfg, data);
+  const days = buildDays(cfg, data, useHass());
   const now = Date.now();
 
   return (
@@ -190,7 +197,7 @@ function EventRow({ e, past }: { e: DayEvent; past: boolean }) {
               height: 24,
               borderRadius: '50%',
               marginLeft: -5,
-              border: `2px solid ${c.area}`,
+              border: `2px solid ${w.picture ? w.colour : c.area}`,
               background: w.colour,
               color: c.onSelected,
               fontSize: 11,
@@ -198,9 +205,10 @@ function EventRow({ e, past }: { e: DayEvent; past: boolean }) {
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
+              overflow: 'hidden',
             }}
           >
-            {w.name.charAt(0)}
+            {w.picture ? <img src={w.picture} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: '50%' }} /> : w.name.charAt(0)}
           </span>
         ))}
         {extra > 0 && <span style={{ fontSize: 11, color: c.label, marginLeft: 4, alignSelf: 'center' }}>+{extra}</span>}

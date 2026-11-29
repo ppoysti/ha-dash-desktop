@@ -6,7 +6,7 @@ import css from './styles.css?inline';
 import interWoff2 from '@fontsource-variable/inter/files/inter-latin-wght-normal.woff2';
 
 const TAG = 'ha-dash-card';
-const VERSION = '0.1.3';
+const VERSION = '0.1.4';
 
 /** @font-face must live in the document, not the shadow root. Added once. */
 function ensureFont() {

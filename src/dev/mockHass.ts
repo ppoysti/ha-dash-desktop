@@ -11,7 +11,7 @@ const ent = (entity_id: string, state: string, attributes: Record<string, any> =
 });
 
 const initial: HassEntity[] = [
-  ent('person.alex', 'home', { friendly_name: 'Alex' }),
+  ent('person.alex', 'home', { friendly_name: 'Alex', entity_picture: 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><rect width="10" height="10" fill="%23557799"/><circle cx="5" cy="4" r="2" fill="%23ddd"/></svg>' }),
   ent('person.sam', 'not_home', { friendly_name: 'Sam' }),
   ent('sensor.patio_temperature', '-4.5', { unit_of_measurement: '°C' }),
   ent('weather.openweathermap', 'cloudy', { temperature: -4, apparent_temperature: -9, wind_speed: 4, wind_gust_speed: 8 }),
@@ -118,6 +118,7 @@ export function createMockHass(onChange: (h: Hass) => void): Hass {
         if (service === 'toggle') set(id, states[id]?.state === 'on' ? 'off' : 'on');
       }
       onChange({ ...hass, states } as Hass);
+      await new Promise((r) => setTimeout(r, 400));
       return undefined;
     },
     async callWS(msg: any) {
