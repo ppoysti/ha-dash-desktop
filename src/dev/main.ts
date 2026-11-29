@@ -11,7 +11,8 @@ void h; // height comes from the viewport, like in HA (open the page at the targ
 const card = document.createElement('ha-dash-card') as HTMLElement & { hass: Hass; setConfig(c: object): void };
 // ?green=%23ff00ff → try a colour override
 const green = new URLSearchParams(location.search).get('green');
-card.setConfig(green ? { colors: { green } } : {});
+// public/car.png (not committed) is used as the car picture when present
+card.setConfig({ ...(green ? { colors: { green } } : {}), car_image: '/car.png' });
 frame.appendChild(card);
 
 const update = (h: Hass) => {

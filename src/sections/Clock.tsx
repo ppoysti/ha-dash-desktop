@@ -16,27 +16,39 @@ function useNow(intervalMs = 1000) {
   return now;
 }
 
-/** Largest clock size that fits: 87 px in the 234 px wide area measured on the iPad, scaled with the area. */
+/**
+ * Largest clock size that fits its area: measures the actual rendered width of "88:88"
+ * (whatever font the device really uses) and scales to the available width. Re-measures
+ * when the area resizes and once web fonts have loaded.
+ */
 function useClockSize() {
   const ref = useRef<HTMLDivElement>(null);
+  const probe = useRef<HTMLSpanElement>(null);
   const [px, setPx] = useState(87);
   useLayoutEffect(() => {
     const el = ref.current;
-    if (!el) return;
-    const ro = new ResizeObserver(([e]) => {
-      const w = e.contentRect.width;
-      setPx(Math.max(56, Math.min(110, Math.floor((87 * w) / 218)))); // 218 = 234 − 16 px padding
-    });
+    const pr = probe.current;
+    if (!el || !pr) return;
+    const measure = () => {
+      const cs = getComputedStyle(el);
+      const avail = el.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+      const at100 = pr.getBoundingClientRect().width; // probe is rendered at 100 px
+      if (!avail || !at100) return;
+      setPx(Math.max(48, Math.min(110, Math.floor((100 * avail * 0.98) / at100))));
+    };
+    const ro = new ResizeObserver(measure);
     ro.observe(el);
+    measure();
+    document.fonts?.ready.then(measure);
     return () => ro.disconnect();
   }, []);
-  return { ref, px };
+  return { ref, probe, px };
 }
 
 export function Clock({ offlineSince }: { offlineSince?: number }) {
   const now = useNow();
   const { people } = useConfig();
-  const { ref, px } = useClockSize();
+  const { ref, probe, px } = useClockSize();
   const hh = String(now.getHours()).padStart(2, '0');
   const mm = String(now.getMinutes()).padStart(2, '0');
   const date = `${DAYS[now.getDay()]} ${now.getDate()}.${now.getMonth() + 1}`;
@@ -69,7 +81,15 @@ export function Clock({ offlineSince }: { offlineSince?: number }) {
             {date}
           </div>
         )}
-        <div style={{ fontSize: px, fontWeight: 600, letterSpacing: `${(-3.6 * px) / 87}px`, lineHeight: 0.9, whiteSpace: 'nowrap' }}>
+        {/* Invisible probe at 100 px, same font settings, for measuring */}
+        <span
+          ref={probe}
+          aria-hidden="true"
+          style={{ position: 'absolute', visibility: 'hidden', fontSize: 100, fontWeight: 600, letterSpacing: `${-3.6 / 0.87}px`, whiteSpace: 'nowrap', pointerEvents: 'none' }}
+        >
+          88:88
+        </span>
+        <div style={{ fontSize: px, fontWeight: 600, letterSpacing: `${(-3.6 * px) / 87}px`, lineHeight: 0.9, whiteSpace: 'nowrap', overflow: 'hidden' }}>
           {hh}:{mm}
         </div>
       </div>

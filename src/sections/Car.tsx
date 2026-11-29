@@ -175,12 +175,11 @@ export function CarMain({ open }: { open: (v: SubView) => void }) {
         </Area>
         <Area style={{ flex: 1, minHeight: 0, position: 'relative', overflow: 'hidden', padding: 0 }}>
           {car_image ? (
-            // Inset from the top by 8 % of its height and anchored to the bottom, so the space above the roof
-            // matches the fading shadow under the tyres (decisions log → Car tab)
+            // Centred in its area with an 8 % margin
             <img
               src={car_image}
               alt="Car"
-              style={{ position: 'absolute', left: '8%', top: 'calc(6px + (100% - 12px) * 0.08)', width: '84%', height: 'calc((100% - 12px) * 0.92)', objectFit: 'contain', objectPosition: 'center bottom' }}
+              style={{ position: 'absolute', inset: '8%', width: '84%', height: '84%', objectFit: 'contain', objectPosition: 'center' }}
             />
           ) : (
             <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>

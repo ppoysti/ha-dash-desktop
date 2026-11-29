@@ -1,6 +1,6 @@
 {
   "name": "ha-dash-desktop",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "description": "Hallway wall dashboard for Home Assistant (React custom card)",
   "scripts": {
     "dev": "vite",
