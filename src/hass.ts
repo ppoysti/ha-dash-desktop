@@ -20,6 +20,11 @@ export interface Hass {
   callWS<T = unknown>(msg: Record<string, unknown>): Promise<T>;
   connected?: boolean;
   user?: { name: string; is_admin: boolean };
+  config?: { version: string };
+  /** Frontend entity registry (display entries). */
+  entities?: Record<string, { entity_id: string; device_id?: string | null; entity_category?: string | null; hidden?: boolean }>;
+  /** Frontend device registry. */
+  devices?: Record<string, { id: string; name?: string | null; name_by_user?: string | null; model?: string | null }>;
 }
 
 export const HassContext = createContext<Hass | null>(null);

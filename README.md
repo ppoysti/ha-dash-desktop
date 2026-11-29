@@ -19,17 +19,25 @@ npm run typecheck
 npm run build        # → dist/ha-dash.js (one self-contained ES module, Inter font inlined)
 ```
 
-1. Copy `dist/ha-dash.js` to `/config/www/ha-dash/ha-dash.js` (served at `/local/ha-dash/ha-dash.js`).
-2. Settings → Dashboards → Resources: add `/local/ha-dash/ha-dash.js?v=<version>` as a JavaScript module.
-3. Create a dashboard view in **Panel** mode with one card:
-   ```yaml
-   type: custom:ha-dash-card
-   ```
-4. Kiosk Mode hides the HA header and sidebar for the wall user.
+**Releases.** Push a version tag (`git tag v0.2.0 && git push origin v0.2.0`). The Release workflow builds the card and attaches `ha-dash.js` to a GitHub release.
 
-## Personal settings
+**Install / update through the Marketplace (HACS).** Add this repository as a custom repository of type *Dashboard*, install it, and Home Assistant registers the resource and offers each new release as an update (with cache-busting).
 
-People, calendars, light rooms, the Nord Pool entry and the vacuum floor plan are **not** in this repo. Colours can be overridden the same way (`colors:`, keys from `palette` in `src/tokens.ts`). They go in the card's YAML inside Home Assistant (see the comment at the top of `src/config.ts` for the format). Without them the card falls back to neutral example values.
+Then create a dashboard view in **Panel** mode with one card:
+
+```yaml
+type: custom:ha-dash-card
+# personal settings: see src/config.ts
+```
+
+Kiosk Mode (separate card-mod/HACS plugin) hides the HA header and sidebar for the wall user only:
+
+```yaml
+kiosk_mode:
+  user_settings:
+    - users: ["wall-user"]
+      kiosk: true
+```
 
 **Never put secrets in this bundle** — everything under `/config/www` is publicly readable at `/local/`. The card gets all data through the logged-in user's own connection (`hass`); the car PIN is checked by `script.unlock_car` in Home Assistant.
 

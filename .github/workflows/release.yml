@@ -1,0 +1,30 @@
+name: Release
+
+# Push a version tag (e.g. `git tag v0.2.0 && git push origin v0.2.0`) to build the card
+# and publish ha-dash.js as a GitHub release asset. HACS / the Marketplace picks it up as an update.
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Set version from tag
+        run: |
+          V="${GITHUB_REF_NAME#v}"
+          sed -i "s/const VERSION = '.*'/const VERSION = '$V'/" src/card.tsx
+      - run: npm run build
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: dist/ha-dash.js
+          generate_release_notes: true

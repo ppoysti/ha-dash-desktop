@@ -63,7 +63,19 @@ const initial: HassEntity[] = [
   ent('binary_sensor.roborock_qrevo_s_water_shortage', 'off'),
   ent('binary_sensor.roborock_qrevo_s_dock_clean_water_box', 'off'),
   ent('binary_sensor.roborock_qrevo_s_dock_dirty_water_box', 'off'),
-  ent('binary_sensor.kitchen_leak_sensor_water_leak', 'off'),
+  ent('binary_sensor.kitchen_leak_sensor_water_leak', new URLSearchParams(location.search).get('leak') ? 'on' : 'off'),
+  ent('sensor.backup_last_successful_automatic_backup', new Date(Date.now() - 18 * 3600_000).toISOString()),
+  ent('sensor.hallway_motion_sensor_battery', '55', { device_class: 'battery', friendly_name: 'Hallway motion sensor battery' }),
+  ent('sensor.kitchen_leak_sensor_battery', '100', { device_class: 'battery', friendly_name: 'Kitchen leak sensor battery' }),
+  ent('sensor.bedroom_climate_sensor_battery', '100', { device_class: 'battery', friendly_name: 'Bedroom climate sensor battery' }),
+  ent('sensor.living_room_luminosity_sensor_battery', '18', { device_class: 'battery', friendly_name: 'Living room luminosity sensor battery' }),
+  ent('update.example_firmware', 'on', { title: 'Zigbee coordinator firmware', installed_version: '2.9.1', latest_version: '2.9.3' }),
+  ent('sensor.roborock_qrevo_s_main_brush_time_left', '198'),
+  ent('sensor.roborock_qrevo_s_side_brush_time_left', '98'),
+  ent('sensor.roborock_qrevo_s_filter_time_left', '105'),
+  ent('sensor.roborock_qrevo_s_sensor_time_left', '24'),
+  ent('sensor.roborock_qrevo_s_dock_strainer_time_left', '149'),
+  ent('sensor.kitchen_air_conditioner_filter_usage', '42'),
 ];
 
 export function createMockHass(onChange: (h: Hass) => void): Hass {
@@ -90,6 +102,7 @@ export function createMockHass(onChange: (h: Hass) => void): Hass {
       return states;
     },
     connected: true,
+    config: { version: '2026.11.3' },
     user: { name: 'ha-ipad', is_admin: false },
     async callService(domain, service, data, target) {
       console.info('[mock] callService', `${domain}.${service}`, data ?? {}, target ?? {});

@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { mdiCarElectric, mdiRobotVacuum, mdiThermometer, mdiWrenchOutline } from '@mdi/js';
-import { Card, Dot, Icon, Todo } from '../ui';
+import { Card, Dot, Icon } from '../ui';
+import { Maintenance } from './Maintenance';
 import { c, space } from '../tokens';
 import { AcSettings, ClimateMain } from './Climate';
 import { Vacuum } from './Vacuum';
@@ -55,7 +56,7 @@ export function RightPanel({ resetKey, dots = {}, openMaintKey }: { resetKey: nu
       sub === 'carMore' ? <CarMore onBack={back} /> : sub === 'pin' ? <PinPad onDone={back} /> : sub === 'departure' ? <DepartureSettings onBack={back} /> : <CarMain open={setSub} />;
   }
   else if (tab === 'vacuum') body = <Vacuum resetKey={resetKey} />;
-  else body = <Todo name="Maintenance" />;
+  else body = <Maintenance />;
 
   return (
     <Card>

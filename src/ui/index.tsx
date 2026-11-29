@@ -51,9 +51,9 @@ export function Card({ children, style, className }: { children: ReactNode; styl
 }
 
 /** Inner grey area: #212121, radius 12, padding 8. */
-export function Area({ children, style, tint }: { children: ReactNode; style?: CSSProperties; tint?: string }) {
+export function Area({ children, style, tint, className }: { children: ReactNode; style?: CSSProperties; tint?: string; className?: string }) {
   return (
-    <div style={{ background: tint ?? c.area, borderRadius: radius.area, padding: space.gap, minHeight: 0, minWidth: 0, ...style }}>
+    <div className={className} style={{ background: tint ?? c.area, borderRadius: radius.area, padding: space.gap, minHeight: 0, minWidth: 0, ...style }}>
       {children}
     </div>
   );
