@@ -197,7 +197,7 @@ function EventRow({ e, past }: { e: DayEvent; past: boolean }) {
               height: 24,
               borderRadius: '50%',
               marginLeft: -5,
-              border: `2px solid ${w.picture ? w.colour : c.area}`,
+              border: w.picture ? `1.5px solid ${w.colour}` : `2px solid ${c.area}`,
               background: w.colour,
               color: c.onSelected,
               fontSize: 11,

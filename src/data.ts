@@ -115,7 +115,7 @@ export interface PricePoint {
 /** Spot €/MWh → c/kWh incl. VAT + margin, rounded up (decisions log → Price). */
 export const toCents = (eurPerMwh: number) => Math.ceil((eurPerMwh / 10) * 1.255 + 0.5 - 1e-9);
 
-/** Hourly Nord Pool prices for today and tomorrow (tomorrow appears ~14:00 CET). */
+/** Hourly Nord Pool prices for yesterday, today and tomorrow (tomorrow appears ~14:00 CET). */
 export function useHourlyPrices(configEntry: string, area = 'FI'): PricePoint[] | undefined {
   return usePolled(
     async (h) => {
@@ -132,8 +132,11 @@ export function useHourlyPrices(configEntry: string, area = 'FI'): PricePoint[] 
         })
           .then((r) => r[area] ?? [])
           .catch(() => []);
-      const [a, b] = await Promise.all([get(day(0)), get(day(1))]);
-      return [...a, ...b].map((p) => ({ start: Date.parse(p.start), cents: toCents(p.price) }));
+      // Nord Pool days are CET delivery days: the first Finnish hour of a day (00–01) belongs to the
+      // previous CET date, so fetch yesterday too or "Now" is missing right after midnight.
+      const days = await Promise.all([get(day(-1)), get(day(0)), get(day(1))]);
+      const seen = new Set<string>();
+      return days.flat().filter((p) => !seen.has(p.start) && (seen.add(p.start), true)).map((p) => ({ start: Date.parse(p.start), cents: toCents(p.price) }));
     },
     15 * 60_000,
     [configEntry, area],

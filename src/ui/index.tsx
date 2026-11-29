@@ -17,9 +17,9 @@ export function Icon({ path, size: s = size.iconInline, color = c.icon, style }:
 export function HaIcon({ icon, fallback, size: s = size.iconInline, color = c.icon }: { icon?: string; fallback: string; size?: number; color?: string }) {
   if (icon && typeof customElements !== 'undefined' && customElements.get('ha-icon')) {
     return (
-      <span style={{ display: 'inline-flex', width: s, height: s, color, flex: 'none', ['--mdc-icon-size' as any]: `${s}px` }}>
+      <span style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: s, height: s, color, flex: 'none', lineHeight: 0, ['--mdc-icon-size' as any]: `${s}px` }}>
         {/* @ts-expect-error custom element */}
-        <ha-icon icon={icon} />
+        <ha-icon icon={icon} style={{ display: 'flex', width: s, height: s }} />
       </span>
     );
   }
