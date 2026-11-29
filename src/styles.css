@@ -1,0 +1,84 @@
+/* Lives inside the card's shadow root. Tokens: src/tokens.ts */
+:host {
+  display: block;
+  height: 100%;
+}
+* {
+  box-sizing: border-box;
+}
+.screen {
+  font-family: 'Inter Variable', Inter, system-ui, -apple-system, sans-serif;
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+  color: #fff;
+  background: #111111;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  -webkit-user-select: none;
+}
+button {
+  font: inherit;
+  color: inherit;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  cursor: pointer;
+  transition: background-color 150ms ease-out, color 150ms ease-out, border-color 150ms ease-out,
+    opacity 150ms ease-out;
+}
+button:active {
+  opacity: 0.85;
+}
+button:disabled {
+  cursor: default;
+}
+button:disabled:active {
+  opacity: 1;
+}
+@keyframes fx {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+/* Anything that appears (sub-views, tab content, strips, chips) */
+.appear {
+  animation: fx 150ms ease-out;
+}
+.clamp2 {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.ellipsis {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.scroll {
+  overflow-y: auto;
+  scrollbar-width: none;
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 24px), transparent);
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 24px), transparent);
+}
+.scroll::-webkit-scrollbar {
+  display: none;
+}
+.unit {
+  font-size: 14px;
+  color: #a3a3a3;
+  font-weight: 400;
+  margin-left: 3px;
+  white-space: nowrap;
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    animation: none !important;
+  }
+}

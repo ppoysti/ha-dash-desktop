@@ -1,0 +1,64 @@
+/**
+ * Design tokens — mirror the decisions log (claude/dashboard-decisions.md, "Design system").
+ * Change values here, not in components.
+ */
+export const c = {
+  canvas: '#111111',
+  card: '#191919',
+  hairline: '#242424',
+  area: '#212121', // inner grey areas (readings)
+  control: '#2a2a2a', // pressable on section background
+  controlInArea: '#333333', // pressable inside a grey area
+  ring: '#3a3a3a',
+  dim: '#262626',
+  selected: '#f2f2f2',
+  onSelected: '#111111',
+  text: '#ffffff',
+  textSoft: '#e6e6e6',
+  label: '#a3a3a3',
+  icon: '#8f8f8f',
+  disabled: '#6b6b6b',
+  green: '#5BD69A',
+  amber: '#F2C14E',
+  red: '#F06A6A',
+  blue: '#5B8FD9',
+  warm: '#FFB36B', // lights on, 2700 K
+  amberTint: '#2a2414',
+  redTint: '#3d1c1c',
+  bannerTint: '#2e1616',
+} as const;
+
+/** Identity colours for people and vacuum rooms (exceptions to "colour = status only"). */
+export const identity = { green: c.green, red: c.red, amber: c.amber, blue: c.blue } as const;
+
+export const space = { gap: 8, iconText: 6, inline: 16 } as const;
+export const radius = { card: 20, area: 12, control: 12, tile: 10, tabBar: 14, tab: 10 } as const;
+export const size = { control: 44, dot: 7, iconInline: 18, iconTile: 22, lightsHeight: 220 } as const;
+
+export const type = {
+  key: { fontSize: 32, fontWeight: 600, lineHeight: 1.1 },
+  secondary: { fontSize: 22, fontWeight: 500, lineHeight: 1.2 },
+  status: { fontSize: 22, fontWeight: 600, lineHeight: 1.2 },
+  title: { fontSize: 16, fontWeight: 600 },
+  body: { fontSize: 15, fontWeight: 500 },
+  event: { fontSize: 14, fontWeight: 400 },
+  label: { fontSize: 13, fontWeight: 400, color: c.label },
+  axis: { fontSize: 12, color: c.icon },
+} as const;
+
+/** Status colour by level. */
+export type Level = 'ok' | 'warn' | 'alert';
+export const levelColour: Record<Level, string> = { ok: c.green, warn: c.amber, alert: c.red };
+export const levelTint: Record<Exclude<Level, 'ok'>, string> = { warn: c.amberTint, alert: c.redTint };
+
+/** Temperature colour: red above 0, blue below, white at 0 (whole degrees). */
+export function tempColour(t: number | undefined): string {
+  if (t === undefined) return c.text;
+  const r = roundTemp(t);
+  return r > 0 ? c.red : r < 0 ? c.blue : c.text;
+}
+
+/** Whole degrees, half away from zero (−4.5 → −5, 16.8 → 17). */
+export function roundTemp(t: number): number {
+  return Math.sign(t) * Math.round(Math.abs(t));
+}

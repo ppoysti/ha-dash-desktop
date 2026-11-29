@@ -1,0 +1,18 @@
+import '../card';
+import { createMockHass } from './mockHass';
+import type { Hass } from '../hass';
+
+// Dev harness: ?size=1080x800 (smallest 10" target) … 1366x1024; default 1194x834 (the mockup).
+const frame = document.getElementById('frame')!;
+const [w, h] = (new URLSearchParams(location.search).get('size') ?? '1194x834').split('x').map(Number);
+frame.style.width = `${w}px`;
+frame.style.height = `${h}px`;
+
+const card = document.createElement('ha-dash-card') as HTMLElement & { hass: Hass; setConfig(c: object): void };
+card.setConfig({});
+frame.appendChild(card);
+
+const update = (h: Hass) => {
+  card.hass = h;
+};
+update(createMockHass(update));

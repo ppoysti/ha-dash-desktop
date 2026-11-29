@@ -1,0 +1,79 @@
+import type { Hass, HassEntity } from '../hass';
+
+/** Dev-only fake Home Assistant. Example values only. Never bundled. */
+const now = new Date().toISOString();
+const ent = (entity_id: string, state: string, attributes: Record<string, any> = {}): HassEntity => ({
+  entity_id,
+  state,
+  attributes,
+  last_changed: now,
+  last_updated: now,
+});
+
+const initial: HassEntity[] = [
+  ent('person.alex', 'home', { friendly_name: 'Alex' }),
+  ent('person.sam', 'not_home', { friendly_name: 'Sam' }),
+  ent('sensor.patio_temperature', '-4.5', { unit_of_measurement: '°C' }),
+  ent('weather.openweathermap', 'cloudy', { temperature: -4, apparent_temperature: -9, wind_speed: 4, wind_gust_speed: 8 }),
+  ent('sensor.nord_pool_current_price', '0.04999', { unit_of_measurement: 'EUR/kWh' }),
+  ent('sensor.nord_pool_next_price', '0.05210'),
+  ent('sensor.nord_pool_lowest_price', '0.03991'),
+  ent('climate.kitchen_air_conditioner', 'heat', { temperature: 21, fan_mode: 'auto', swing_mode: 'vertical', preset_mode: 'none' }),
+  ent('sensor.living_room_climate_sensor_temperature', '21.4'),
+  ent('sensor.living_room_climate_sensor_humidity', '38'),
+  ent('sensor.bedroom_climate_sensor_temperature', '19.8'),
+  ent('sensor.bedroom_climate_sensor_humidity', '41'),
+  ent('light.living_room_ceiling_lamp', 'off', { friendly_name: 'Ceiling lamp' }),
+  ent('light.living_room_floor_lamp', 'on', { friendly_name: 'Floor lamp', brightness: 153 }),
+  ent('light.living_room_table_lamp', 'on', { friendly_name: 'Table lamp', brightness: 102 }),
+  ent('light.kitchen_dining_ceiling_lamp', 'off', { friendly_name: 'Dining ceiling lamp' }),
+  ent('light.kitchen_showcase_lights', 'on', { friendly_name: 'Showcase lights', brightness: 255 }),
+  ent('switch.kitchen_grow_light', 'on', { friendly_name: 'Grow light' }),
+  ent('light.bedroom_lamp_1', 'off', { friendly_name: 'Lamp 1' }),
+  ent('light.bedroom_lamp_2', 'off', { friendly_name: 'Lamp 2' }),
+  ent('light.hallway_light', 'on', { friendly_name: 'Hallway light', brightness: 128 }),
+  ent('switch.patio_lights', 'off', { friendly_name: 'Patio lights' }),
+  ent('sensor.ioniq_5_ev_range', '247.0'),
+  ent('sensor.ioniq_5_ev_battery_level', '70'),
+  ent('sensor.ioniq_5_car_battery_level', '86'),
+  ent('lock.ioniq_5_door_lock', 'locked'),
+  ent('vacuum.roborock_qrevo_s', 'docked'),
+  ent('sensor.roborock_qrevo_s_battery', '100'),
+  ent('input_text.vacuum_run', ''),
+  ent('binary_sensor.kitchen_leak_sensor_water_leak', 'off'),
+];
+
+export function createMockHass(onChange: (h: Hass) => void): Hass {
+  let states: Record<string, HassEntity> = Object.fromEntries(initial.map((e) => [e.entity_id, e]));
+
+  const set = (id: string, state: string, attrs: Record<string, any> = {}) => {
+    const prev = states[id];
+    if (!prev) return;
+    const t = new Date().toISOString();
+    states = { ...states, [id]: { ...prev, state, attributes: { ...prev.attributes, ...attrs }, last_changed: t, last_updated: t } };
+  };
+
+  const hass: Hass = {
+    get states() {
+      return states;
+    },
+    connected: true,
+    user: { name: 'ha-ipad', is_admin: false },
+    async callService(domain, service, data, target) {
+      console.info('[mock] callService', `${domain}.${service}`, data ?? {}, target ?? {});
+      const ids = ([] as string[]).concat(target?.entity_id ?? []);
+      for (const id of ids) {
+        if (service === 'turn_on') set(id, 'on', data?.brightness_pct ? { brightness: Math.round((Number(data.brightness_pct) / 100) * 255) } : {});
+        if (service === 'turn_off') set(id, 'off');
+        if (service === 'toggle') set(id, states[id]?.state === 'on' ? 'off' : 'on');
+      }
+      onChange({ ...hass, states } as Hass);
+      return undefined;
+    },
+    async callWS(msg) {
+      console.info('[mock] callWS', msg);
+      return undefined as any;
+    },
+  };
+  return hass;
+}
