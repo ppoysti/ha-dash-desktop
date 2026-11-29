@@ -1,0 +1,141 @@
+import { useEffect, useRef, useState } from 'react';
+import { useHass, type Hass } from './hass';
+
+/** Run `load` now and every `everyMs`; keeps the last good value. `deps` restart it. */
+function usePolled<T>(load: (hass: Hass) => Promise<T>, everyMs: number, deps: unknown[] = []): T | undefined {
+  const hass = useHass();
+  const hassRef = useRef(hass);
+  hassRef.current = hass;
+  const [value, setValue] = useState<T>();
+  useEffect(() => {
+    let alive = true;
+    const run = () =>
+      load(hassRef.current)
+        .then((v) => alive && setValue(v))
+        .catch((e) => console.warn('[ha-dash]', e));
+    run();
+    const id = setInterval(run, everyMs);
+    return () => {
+      alive = false;
+      clearInterval(id);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, deps);
+  return value;
+}
+
+/** Call an action that returns data (e.g. weather.get_forecasts). Works for non-admin users. */
+export async function callWithResponse<T>(
+  hass: Hass,
+  domain: string,
+  service: string,
+  data: Record<string, unknown>,
+  entityId?: string,
+): Promise<T> {
+  const r = await hass.callWS<{ response: T }>({
+    type: 'call_service',
+    domain,
+    service,
+    service_data: data,
+    ...(entityId ? { target: { entity_id: entityId } } : {}),
+    return_response: true,
+  });
+  return r.response;
+}
+
+const HOUR = 3600_000;
+
+/**
+ * Hourly means of a numeric sensor for the last `hours` hours (oldest first).
+ * The last value is the current state ("Now"). Missing hours carry the previous value.
+ */
+export function useHourlyHistory(entityId: string, hours = 12): { t: number; v: number }[] | undefined {
+  const hass = useHass();
+  const current = Number(hass.states[entityId]?.state);
+  const hist = usePolled(
+    async (h) => {
+      const end = Date.now();
+      const start = end - hours * HOUR;
+      const r = await h.callWS<Record<string, { s: string; lu: number }[]>>({
+        type: 'history/history_during_period',
+        start_time: new Date(start).toISOString(),
+        end_time: new Date(end).toISOString(),
+        entity_ids: [entityId],
+        minimal_response: true,
+        no_attributes: true,
+      });
+      return r[entityId] ?? [];
+    },
+    10 * 60_000,
+    [entityId, hours],
+  );
+  if (!hist) return undefined;
+  const nowHour = Math.floor(Date.now() / HOUR) * HOUR;
+  const out: { t: number; v: number }[] = [];
+  let carry = NaN;
+  for (let i = hours - 1; i >= 0; i--) {
+    const t0 = nowHour - i * HOUR;
+    const vals = hist.filter((p) => p.lu * 1000 >= t0 && p.lu * 1000 < t0 + HOUR).map((p) => Number(p.s)).filter(Number.isFinite);
+    if (vals.length) carry = vals.reduce((a, b) => a + b, 0) / vals.length;
+    else if (Number.isNaN(carry)) {
+      const before = hist.filter((p) => p.lu * 1000 < t0).map((p) => Number(p.s)).filter(Number.isFinite);
+      if (before.length) carry = before[before.length - 1];
+    }
+    out.push({ t: t0, v: carry });
+  }
+  if (Number.isFinite(current) && out.length) out[out.length - 1].v = current;
+  return out.filter((p) => Number.isFinite(p.v));
+}
+
+export interface ForecastHour {
+  datetime: string;
+  condition: string;
+  temperature: number;
+  precipitation?: number;
+}
+
+/** Hourly forecast (weather.get_forecasts), refreshed every 15 min. */
+export function useHourlyForecast(entityId: string): ForecastHour[] | undefined {
+  return usePolled(
+    async (h) => {
+      const r = await callWithResponse<Record<string, { forecast: ForecastHour[] }>>(h, 'weather', 'get_forecasts', { type: 'hourly' }, entityId);
+      return r[entityId]?.forecast ?? [];
+    },
+    15 * 60_000,
+    [entityId],
+  );
+}
+
+export interface PricePoint {
+  start: number; // ms
+  /** Consumer price in whole cents/kWh: spot × 1.255 (VAT) + 0.50 c margin, rounded up. */
+  cents: number;
+}
+
+/** Spot €/MWh → c/kWh incl. VAT + margin, rounded up (decisions log → Price). */
+export const toCents = (eurPerMwh: number) => Math.ceil((eurPerMwh / 10) * 1.255 + 0.5 - 1e-9);
+
+/** Hourly Nord Pool prices for today and tomorrow (tomorrow appears ~14:00 CET). */
+export function useHourlyPrices(configEntry: string, area = 'FI'): PricePoint[] | undefined {
+  return usePolled(
+    async (h) => {
+      const day = (offset: number) => {
+        const d = new Date(Date.now() + offset * 86400_000);
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      };
+      const get = (date: string) =>
+        callWithResponse<Record<string, { start: string; price: number }[]>>(h, 'nordpool', 'get_price_indices_for_date', {
+          config_entry: configEntry,
+          date,
+          resolution: '60',
+          areas: [area],
+        })
+          .then((r) => r[area] ?? [])
+          .catch(() => []);
+      const [a, b] = await Promise.all([get(day(0)), get(day(1))]);
+      return [...a, ...b].map((p) => ({ start: Date.parse(p.start), cents: toCents(p.price) }));
+    },
+    15 * 60_000,
+    [configEntry, area],
+  );
+}

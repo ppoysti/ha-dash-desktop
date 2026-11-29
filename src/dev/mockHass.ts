@@ -70,7 +70,30 @@ export function createMockHass(onChange: (h: Hass) => void): Hass {
       onChange({ ...hass, states } as Hass);
       return undefined;
     },
-    async callWS(msg) {
+    async callWS(msg: any) {
+      const H = 3600_000;
+      const hourNow = Math.floor(Date.now() / H) * H;
+      if (msg.type === 'history/history_during_period') {
+        const id = msg.entity_ids[0];
+        const pts = Array.from({ length: 12 }, (_, i) => ({ s: String(-5.2 + Math.sin(i / 2) * 0.8), lu: (hourNow - (11 - i) * H + 600_000) / 1000 }));
+        return { [id]: pts } as any;
+      }
+      if (msg.type === 'call_service' && msg.domain === 'weather') {
+        const conds = ['clear-night', 'clear-night', 'snowy', 'snowy', 'cloudy', 'cloudy'];
+        const forecast = Array.from({ length: 24 }, (_, i) => ({
+          datetime: new Date(hourNow + (i + 1) * H).toISOString(),
+          condition: conds[i % conds.length],
+          temperature: -5 - i * 0.3,
+          precipitation: conds[i % conds.length] === 'snowy' ? 0.2 : 0,
+        }));
+        return { response: { [msg.target.entity_id]: { forecast } } } as any;
+      }
+      if (msg.type === 'call_service' && msg.domain === 'nordpool') {
+        const [y, m, d] = msg.service_data.date.split('-').map(Number);
+        const dayStart = new Date(y, m - 1, d).getTime();
+        const spot = [21.7, 19.5, 16, 12.8, 10.4, 8.6, 6.1, 4.9, 4.2, 3.8, 3.9, 4.6, 7.8, 11.9, 14.2, 12, 9.5, 7.9, 6.4, 5.8, 6.9, 9.8, 14.5, 18.7];
+        return { response: { FI: spot.map((c, h) => ({ start: new Date(dayStart + h * H).toISOString(), price: c * 10 })) } } as any;
+      }
       console.info('[mock] callWS', msg);
       return undefined as any;
     },

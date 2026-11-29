@@ -3,6 +3,8 @@ import { Card, Todo } from './ui';
 import { c, size, space } from './tokens';
 import { useHass } from './hass';
 import { Clock } from './sections/Clock';
+import { Weather } from './sections/Weather';
+import { Price } from './sections/Price';
 
 /** When the connection to HA drops: clock shows "Offline · N min", everything else dims to 45 %. */
 function useOfflineSince(): number | undefined {
@@ -40,12 +42,9 @@ export function App() {
       {/* Left column: clock, weather, price */}
       <div style={{ display: 'flex', flexDirection: 'column', gap: space.gap, minHeight: 0 }}>
         <Clock offlineSince={offlineSince} />
-        <Card style={{ flex: '1 1 auto', ...dim }}>
-          <Todo name="Weather" />
-        </Card>
-        <Card style={{ flex: '1 1 auto', ...dim }}>
-          <Todo name="Price" />
-        </Card>
+        {/* Both cards grow equally; inside, only the charts take the spare space → equal chart heights */}
+        <Weather style={{ flex: '1 1 auto', ...dim }} />
+        <Price style={{ flex: '1 1 auto', ...dim }} />
       </div>
 
       {/* Middle + right over Lights */}

@@ -12,6 +12,7 @@ import { createContext, useContext } from 'react';
  *   lights:                       # tabs in order; switch.* = on/off only
  *     - { key: living, name: Living, entities: [light.a, light.b] }
  *   fallback_light: light.hallway   # "All lights off" when already off → this at 50 %
+ *   nordpool: { entry: <Nord Pool config entry id>, area: FI }
  *   vacuum:
  *     viewBox: "0 0 1000 800"
  *     rooms:
@@ -61,6 +62,7 @@ export interface DashConfig {
   calendars: CalendarConfig[];
   lights: LightRoomConfig[];
   fallback_light: string;
+  nordpool: { entry: string; area: string };
   vacuum: { viewBox: string; rooms: VacuumRoomConfig[] };
 }
 
@@ -82,6 +84,7 @@ export const exampleConfig: DashConfig = {
     { key: 'patio', name: 'Patio', entities: ['switch.patio_lights'] },
   ],
   fallback_light: 'light.hallway_light',
+  nordpool: { entry: 'example', area: 'FI' },
   vacuum: {
     viewBox: '0 0 1000 700',
     rooms: [
@@ -100,6 +103,7 @@ export function resolveConfig(raw: Partial<DashConfig> | undefined): DashConfig 
     calendars: raw?.calendars ?? exampleConfig.calendars,
     lights: raw?.lights ?? exampleConfig.lights,
     fallback_light: raw?.fallback_light ?? exampleConfig.fallback_light,
+    nordpool: raw?.nordpool ?? exampleConfig.nordpool,
     vacuum: raw?.vacuum ?? exampleConfig.vacuum,
   };
 }
