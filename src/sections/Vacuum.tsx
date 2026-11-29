@@ -29,7 +29,7 @@ export function useVacuumStatus() {
   if (hass.states[V.dirtyWaterBox]?.state === 'on') alerts.push({ level: 'warn', text: 'Dirty water tank full · empty it' });
   for (const part of V.consumables) {
     const h = Number(hass.states[part.id]?.state);
-    if (Number.isFinite(h) && h < 10) alerts.push({ level: h <= 0 ? 'alert' : 'warn', text: `${part.name}: ${h <= 0 ? 'replace now' : 'replace soon'}` });
+    if (Number.isFinite(h) && h < 5) alerts.push({ level: h <= 0 ? 'alert' : 'warn', text: `${part.name}: ${h <= 0 ? 'replace now' : 'replace soon'}` });
   }
   const dot = state === 'error' || alerts.some((a) => a.level === 'alert') ? c.red : alerts.length ? c.amber : state !== 'ready' ? c.text : undefined;
   return { state, alerts, dot };
