@@ -15,4 +15,7 @@ frame.appendChild(card);
 const update = (h: Hass) => {
   card.hass = h;
 };
-update(createMockHass(update));
+const q = new URLSearchParams(location.search);
+const mock = createMockHass(update);
+// ?offline=1 → simulate a lost connection
+update(q.get('offline') ? ({ ...mock, states: mock.states, connected: false } as Hass) : mock);
