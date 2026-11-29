@@ -4,6 +4,7 @@ import { Area, Icon } from '../ui';
 import { c, space, type Level } from '../tokens';
 import { E } from '../entities';
 import { useHass, type Hass } from '../hass';
+import { useConfig } from '../config';
 
 /* ---------- data ---------- */
 
@@ -32,7 +33,8 @@ function updates(hass: Hass) {
  * Offline devices: every (non-diagnostic) entity of the device is unavailable.
  * Uses the frontend's entity/device registries on the hass object.
  */
-function offlineDevices(hass: Hass) {
+function offlineDevices(hass: Hass, ignore: string[]) {
+  const ig = ignore.map((x) => x.trim().toLowerCase());
   const byDevice = new Map<string, string[]>();
   for (const [id, reg] of Object.entries(hass.entities ?? {})) {
     if (!reg.device_id || reg.entity_category || reg.hidden) continue;
@@ -47,6 +49,8 @@ function offlineDevices(hass: Hass) {
     if (!states.length || !states.every((s) => s.state === 'unavailable')) continue;
     const since = states.map((s) => s.last_changed).sort()[0];
     const d = hass.devices?.[dev];
+    const names = [d?.name_by_user, d?.name].filter(Boolean).map((n) => String(n).toLowerCase());
+    if (names.some((n) => ig.includes(n)) || ids.some((i) => ig.includes(i))) continue; // ignored in the card YAML
     out.push({ name: d?.name_by_user || d?.name || 'Device', sub: `${d?.model ?? 'Device'} · last seen ${ago(since)}` });
   }
   return out;
@@ -81,7 +85,7 @@ function upkeep(hass: Hass) {
 export function useMaintenance() {
   const hass = useHass();
   const upd = updates(hass);
-  const off = offlineDevices(hass);
+  const off = offlineDevices(hass, useConfig().ignore_offline);
   const leakWet = hass.states[E.leak]?.state === 'on';
   const bat = batteries(hass);
   const upk = upkeep(hass);

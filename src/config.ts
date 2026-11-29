@@ -17,6 +17,7 @@ import { createContext, useContext } from 'react';
  *   fallback_light: light.hallway   # "All lights off" when already off → this at 50 %
  *   nordpool: { entry: <Nord Pool config entry id>, area: FI }
  *   car_image: /local/ha-dash/car.png   # optional picture for the car tab
+ *   ignore_offline: [Standing Fan]      # devices never reported as offline (name or any entity id)
  *   colors:                       # optional; any key from `palette` in src/tokens.ts
  *     green: "#5BD69A"
  *     warm: "#FFB36B"
@@ -82,6 +83,11 @@ export interface DashConfig {
   lights: LightRoomConfig[];
   fallback_light: string;
   nordpool: { entry: string; area: string };
+  /**
+   * Devices Maintenance should never report as offline (e.g. a fan unplugged for the winter).
+   * Each item is a device name as shown in HA, or any entity id of that device.
+   */
+  ignore_offline: string[];
   /** Picture for the car tab (e.g. /local/ha-dash/car.png); a car icon is shown without it. */
   car_image?: string;
   vacuum: { viewBox: string; rooms: VacuumRoomConfig[] };
@@ -91,6 +97,7 @@ export interface DashConfig {
 
 export const exampleConfig: DashConfig = {
   colors: {},
+  ignore_offline: [],
   people: [
     { entity: 'person.alex', name: 'Alex', color: 'green' },
     { entity: 'person.sam', name: 'Sam', color: 'red' },
@@ -129,6 +136,7 @@ export function resolveConfig(raw: Partial<DashConfig> | undefined): DashConfig 
     fallback_light: raw?.fallback_light ?? exampleConfig.fallback_light,
     nordpool: raw?.nordpool ?? exampleConfig.nordpool,
     car_image: raw?.car_image,
+    ignore_offline: raw?.ignore_offline ?? [],
     vacuum: raw?.vacuum ?? exampleConfig.vacuum,
     colors: raw?.colors ?? {},
   };
