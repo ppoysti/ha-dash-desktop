@@ -54,10 +54,28 @@ const initial: HassEntity[] = [
   ent('vacuum.roborock_qrevo_s', 'docked'),
   ent('sensor.roborock_qrevo_s_battery', '100'),
   ent('input_text.vacuum_run', ''),
+  ent('select.roborock_qrevo_s_cleaning_mode', 'vac_and_mop'),
+  ent('sensor.roborock_qrevo_s_current_room', 'Kitchen'),
+  ent('sensor.roborock_qrevo_s_cleaning_time', '14'),
+  ent('sensor.roborock_qrevo_s_cleaning_area', '18'),
+  ent('sensor.roborock_qrevo_s_vacuum_error', 'none'),
+  ent('sensor.roborock_qrevo_s_dock_dock_error', 'ok'),
+  ent('binary_sensor.roborock_qrevo_s_water_shortage', 'off'),
+  ent('binary_sensor.roborock_qrevo_s_dock_clean_water_box', 'off'),
+  ent('binary_sensor.roborock_qrevo_s_dock_dirty_water_box', 'off'),
   ent('binary_sensor.kitchen_leak_sensor_water_leak', 'off'),
 ];
 
 export function createMockHass(onChange: (h: Hass) => void): Hass {
+  // ?vac=cleaning|paused|error|returning|alert → demo vacuum states
+  const vac = new URLSearchParams(location.search).get('vac');
+  if (vac) {
+    const i = initial.findIndex((e) => e.entity_id === 'vacuum.roborock_qrevo_s');
+    initial[i] = ent('vacuum.roborock_qrevo_s', vac === 'alert' ? 'docked' : vac);
+    if (vac !== 'alert') initial[initial.findIndex((e) => e.entity_id === 'input_text.vacuum_run')] = ent('input_text.vacuum_run', 'living_room,kitchen,bedroom|living_room');
+    if (vac === 'error') initial[initial.findIndex((e) => e.entity_id === 'sensor.roborock_qrevo_s_vacuum_error')] = ent('sensor.roborock_qrevo_s_vacuum_error', 'main_brush_jammed');
+    if (vac === 'alert') initial[initial.findIndex((e) => e.entity_id === 'binary_sensor.roborock_qrevo_s_dock_clean_water_box')] = ent('binary_sensor.roborock_qrevo_s_dock_clean_water_box', 'on');
+  }
   let states: Record<string, HassEntity> = Object.fromEntries(initial.map((e) => [e.entity_id, e]));
 
   const set = (id: string, state: string, attrs: Record<string, any> = {}) => {

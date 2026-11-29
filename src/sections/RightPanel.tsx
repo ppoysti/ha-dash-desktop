@@ -3,6 +3,7 @@ import { mdiCarElectric, mdiRobotVacuum, mdiThermometer, mdiWrenchOutline } from
 import { Card, Dot, Icon, Todo } from '../ui';
 import { c, space } from '../tokens';
 import { AcSettings, ClimateMain } from './Climate';
+import { Vacuum } from './Vacuum';
 import { CarMain, CarMore, DepartureSettings, PinPad } from './Car';
 
 export type PanelTab = 'climate' | 'car' | 'vacuum' | 'maint';
@@ -53,7 +54,7 @@ export function RightPanel({ resetKey, dots = {}, openMaintKey }: { resetKey: nu
     body =
       sub === 'carMore' ? <CarMore onBack={back} /> : sub === 'pin' ? <PinPad onDone={back} /> : sub === 'departure' ? <DepartureSettings onBack={back} /> : <CarMain open={setSub} />;
   }
-  else if (tab === 'vacuum') body = <Todo name="Vacuum" />;
+  else if (tab === 'vacuum') body = <Vacuum resetKey={resetKey} />;
   else body = <Todo name="Maintenance" />;
 
   return (
