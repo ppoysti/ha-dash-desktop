@@ -1,7 +1,6 @@
 /* Lives inside the card's shadow root. Tokens: src/tokens.ts */
 :host {
   display: block;
-  height: 100%;
 }
 * {
   box-sizing: border-box;

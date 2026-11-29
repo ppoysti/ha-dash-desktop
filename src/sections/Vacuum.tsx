@@ -187,7 +187,7 @@ export function Vacuum({ resetKey }: { resetKey: number }) {
 
       <Area style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', gap: 4 }}>
         <div style={{ fontSize: 13, color: c.label, flex: 'none' }}>{hint}</div>
-        <svg ref={ref} viewBox={vacuum.viewBox} preserveAspectRatio="xMidYMid meet" aria-label="Map" style={{ flex: 1, minHeight: 0, width: '100%', display: 'block' }}>
+        <svg ref={ref} viewBox={vacuum.viewBox} preserveAspectRatio="xMidYMid meet" aria-label="Map" style={{ flex: '1 1 0', minHeight: 0, height: 0, width: '100%', display: 'block' }}>
           {rooms.map((r) => {
             const l = look(r);
             const [x, y] = r.label;

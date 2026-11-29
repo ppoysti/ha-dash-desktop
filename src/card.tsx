@@ -6,7 +6,7 @@ import css from './styles.css?inline';
 import interWoff2 from '@fontsource-variable/inter/files/inter-latin-wght-normal.woff2';
 
 const TAG = 'ha-dash-card';
-const VERSION = '0.1.1';
+const VERSION = '0.1.2';
 
 /** @font-face must live in the document, not the shadow root. Added once. */
 function ensureFont() {
@@ -28,6 +28,25 @@ export class HaDashCard extends HTMLElement {
   private root?: Root;
   private _hass?: Hass;
   private _config: DashConfig = resolveConfig(undefined);
+  private mount?: HTMLDivElement;
+  private fitRaf = 0;
+  private fitTimer?: ReturnType<typeof setInterval>;
+  private readonly onResize = () => {
+    cancelAnimationFrame(this.fitRaf);
+    this.fitRaf = requestAnimationFrame(() => this.fit());
+  };
+
+  /**
+   * Fill exactly the visible screen below wherever the card starts (HA header or not).
+   * A panel view doesn't give its card a fixed height, so "100%" would grow with the content.
+   */
+  private fit() {
+    if (!this.mount) return;
+    const top = Math.max(0, this.getBoundingClientRect().top);
+    const vh = window.visualViewport?.height ?? window.innerHeight;
+    const h = `${Math.max(600, Math.floor(vh - top))}px`;
+    if (this.mount.style.height !== h) this.mount.style.height = h;
+  }
 
   set hass(hass: Hass) {
     this._hass = hass;
@@ -50,14 +69,23 @@ export class HaDashCard extends HTMLElement {
       const style = document.createElement('style');
       style.textContent = css;
       const mount = document.createElement('div');
-      mount.style.height = '100%';
       shadow.append(style, mount);
+      this.mount = mount;
       this.root = createRoot(mount);
     }
+    window.addEventListener('resize', this.onResize);
+    window.visualViewport?.addEventListener('resize', this.onResize);
+    this.onResize();
+    // The card's top moves without a window resize when Kiosk Mode hides the header, so re-check now and then
+    clearInterval(this.fitTimer);
+    this.fitTimer = setInterval(this.onResize, 1000);
     this.render();
   }
 
   disconnectedCallback() {
+    clearInterval(this.fitTimer);
+    window.removeEventListener('resize', this.onResize);
+    window.visualViewport?.removeEventListener('resize', this.onResize);
     this.root?.unmount();
     this.root = undefined;
     this.shadowRoot?.replaceChildren();

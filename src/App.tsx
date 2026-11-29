@@ -86,6 +86,7 @@ export function App() {
         padding: space.gap,
         display: 'grid',
         gridTemplateColumns: 'minmax(0, 340fr) minmax(0, 838fr)',
+        gridTemplateRows: 'minmax(0, 1fr)',
         gap: space.gap,
         overflow: 'hidden',
         background: c.canvas,

@@ -6,7 +6,7 @@ import type { Hass } from '../hass';
 const frame = document.getElementById('frame')!;
 const [w, h] = (new URLSearchParams(location.search).get('size') ?? '1194x834').split('x').map(Number);
 frame.style.width = `${w}px`;
-frame.style.height = `${h}px`;
+void h; // height comes from the viewport, like in HA (open the page at the target size)
 
 const card = document.createElement('ha-dash-card') as HTMLElement & { hass: Hass; setConfig(c: object): void };
 // ?green=%23ff00ff → try a colour override
