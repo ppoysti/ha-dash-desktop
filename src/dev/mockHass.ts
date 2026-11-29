@@ -37,6 +37,20 @@ const initial: HassEntity[] = [
   ent('sensor.ioniq_5_ev_battery_level', '70'),
   ent('sensor.ioniq_5_car_battery_level', '86'),
   ent('lock.ioniq_5_door_lock', 'locked'),
+  ent('sensor.ioniq_5_last_updated_at', new Date(Date.now() - 12 * 60000).toISOString()),
+  ent('binary_sensor.ioniq_5_ev_battery_charge', 'on'),
+  ent('binary_sensor.ioniq_5_ev_battery_plug', 'on'),
+  ent('sensor.ioniq_5_estimated_charge_duration', '225'),
+  ent('switch.ioniq_5_climate', 'off'),
+  ent('device_tracker.ioniq_5_location', 'home'),
+  ent('number.ioniq_5_ac_charging_limit', '80'),
+  ent('number.ioniq_5_dc_charging_limit', '90'),
+  ent('switch.ioniq_5_ev_scheduled_departure_1', 'on'),
+  ent('sensor.ioniq_5_first_departure_days', '1, 2, 3, 4'),
+  ent('sensor.ioniq_5_first_departure_time', '07:30:00'),
+  ent('sensor.ioniq_5_first_departure_climate_temperature', '20.0'),
+  ent('switch.ioniq_5_first_departure_climate', 'on'),
+  ent('switch.ioniq_5_first_departure_defrost', 'on'),
   ent('vacuum.roborock_qrevo_s', 'docked'),
   ent('sensor.roborock_qrevo_s_battery', '100'),
   ent('input_text.vacuum_run', ''),
@@ -61,10 +75,15 @@ export function createMockHass(onChange: (h: Hass) => void): Hass {
     user: { name: 'ha-ipad', is_admin: false },
     async callService(domain, service, data, target) {
       console.info('[mock] callService', `${domain}.${service}`, data ?? {}, target ?? {});
+      if (domain === 'script' && service === 'unlock_car') {
+        if (data?.pin !== '1234') throw new Error('Wrong PIN');
+        set('lock.ioniq_5_door_lock', 'unlocked');
+      }
       const ids = ([] as string[]).concat(target?.entity_id ?? []);
       for (const id of ids) {
         if (service === 'turn_on') set(id, 'on', data?.brightness_pct ? { brightness: Math.round((Number(data.brightness_pct) / 100) * 255) } : {});
         if (service === 'turn_off') set(id, 'off');
+        if (service === 'lock') set(id, 'locked');
         if (service === 'toggle') set(id, states[id]?.state === 'on' ? 'off' : 'on');
       }
       onChange({ ...hass, states } as Hass);

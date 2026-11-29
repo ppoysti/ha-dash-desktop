@@ -37,6 +37,11 @@ export const E = {
     climate: 'switch.ioniq_5_climate',
     forceRefresh: 'button.ioniq_5_force_refresh',
     location: 'sensor.ioniq_5_geocoded_location',
+    tracker: 'device_tracker.ioniq_5_location',
+    scheduledCharging: 'switch.ioniq_5_scheduled_charging',
+    offPeakStart: 'time.ioniq_5_off_peak_charge_start_time',
+    offPeakEnd: 'time.ioniq_5_off_peak_charge_end_time',
+    departure2: { enabled: 'switch.ioniq_5_ev_scheduled_departure_2', days: 'sensor.ioniq_5_second_departure_days', time: 'sensor.ioniq_5_second_departure_time' },
     acLimit: 'number.ioniq_5_ac_charging_limit',
     dcLimit: 'number.ioniq_5_dc_charging_limit',
     departure: {

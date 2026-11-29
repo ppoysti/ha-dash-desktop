@@ -16,6 +16,7 @@ import { createContext, useContext } from 'react';
  *       entities: [light.a, { entity: light.b, name: Floor lamp, icon: mdi:floor-lamp }]
  *   fallback_light: light.hallway   # "All lights off" when already off → this at 50 %
  *   nordpool: { entry: <Nord Pool config entry id>, area: FI }
+ *   car_image: /local/ha-dash/car.png   # optional picture for the car tab
  *   colors:                       # optional; any key from `palette` in src/tokens.ts
  *     green: "#5BD69A"
  *     warm: "#FFB36B"
@@ -81,6 +82,8 @@ export interface DashConfig {
   lights: LightRoomConfig[];
   fallback_light: string;
   nordpool: { entry: string; area: string };
+  /** Picture for the car tab (e.g. /local/ha-dash/car.png); a car icon is shown without it. */
+  car_image?: string;
   vacuum: { viewBox: string; rooms: VacuumRoomConfig[] };
   /** Colour overrides, e.g. { green: '#5BD69A' } — keys from `palette` in src/tokens.ts. */
   colors: Record<string, string>;
@@ -125,6 +128,7 @@ export function resolveConfig(raw: Partial<DashConfig> | undefined): DashConfig 
     lights: raw?.lights ?? exampleConfig.lights,
     fallback_light: raw?.fallback_light ?? exampleConfig.fallback_light,
     nordpool: raw?.nordpool ?? exampleConfig.nordpool,
+    car_image: raw?.car_image,
     vacuum: raw?.vacuum ?? exampleConfig.vacuum,
     colors: raw?.colors ?? {},
   };
