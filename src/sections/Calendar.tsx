@@ -138,7 +138,7 @@ export function Calendar() {
                 {day.holidays.map((h) => (
                   <div
                     key={h}
-                    style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13, fontWeight: 500, color: '#a9c4ee', border: `1px solid ${c.blue}`, borderRadius: 8, padding: '5px 7px', margin: '2px 0 4px' }}
+                    style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13, fontWeight: 500, color: c.lightBlue, border: `1px solid ${c.blue}`, borderRadius: 8, padding: '5px 7px', margin: '2px 0 4px' }}
                   >
                     <Icon path={mdiFlagVariantOutline} size={14} color={c.blue} />
                     <span className="ellipsis">{h}</span>

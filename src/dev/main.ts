@@ -9,7 +9,9 @@ frame.style.width = `${w}px`;
 frame.style.height = `${h}px`;
 
 const card = document.createElement('ha-dash-card') as HTMLElement & { hass: Hass; setConfig(c: object): void };
-card.setConfig({});
+// ?green=%23ff00ff → try a colour override
+const green = new URLSearchParams(location.search).get('green');
+card.setConfig(green ? { colors: { green } } : {});
 frame.appendChild(card);
 
 const update = (h: Hass) => {

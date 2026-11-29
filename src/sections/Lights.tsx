@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { mdiChevronLeft, mdiChevronRight, mdiHomeOutline, mdiLightbulbGroupOutline, mdiLightbulbOutline, mdiPower, mdiPowerPlugOutline } from '@mdi/js';
 import { Card, Dot, HaIcon, Icon } from '../ui';
-import { c, space } from '../tokens';
+import { alpha, c, space } from '../tokens';
 import { useConfig, type LightConfig, type LightRoomConfig } from '../config';
 import { useHass, type Hass, type HassEntity } from '../hass';
 
@@ -202,7 +202,7 @@ function Tile(p: {
   return (
     <div style={{ position: 'relative', overflow: 'hidden', borderRadius: 12, background: c.control, minWidth: 0, minHeight: 0 }}>
       {p.fill !== undefined && (
-        <span style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: `${p.fill}%`, background: 'rgba(255,179,107,0.14)', pointerEvents: 'none', transition: 'height 150ms ease-out' }} />
+        <span style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: `${p.fill}%`, background: alpha(c.warm, 14), pointerEvents: 'none', transition: 'height 150ms ease-out' }} />
       )}
       <button
         onClick={p.onOpen}

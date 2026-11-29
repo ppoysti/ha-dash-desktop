@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Card, Todo } from './ui';
-import { c, size, space } from './tokens';
+import { c, paletteVars, size, space } from './tokens';
+import { useConfig } from './config';
 import { useHass } from './hass';
 import { Clock } from './sections/Clock';
 import { Weather } from './sections/Weather';
@@ -26,6 +27,7 @@ function useOfflineSince(): number | undefined {
  */
 export function App() {
   const offlineSince = useOfflineSince();
+  const { colors } = useConfig();
   const [resetKey] = useState(0); // bumped by the 2-min auto-return (step 10)
   const dim = { opacity: offlineSince ? 0.45 : 1, transition: 'opacity 150ms ease-out' };
   return (
@@ -40,6 +42,7 @@ export function App() {
         gap: space.gap,
         overflow: 'hidden',
         background: c.canvas,
+        ...paletteVars(colors),
       }}
     >
       {/* Left column: clock, weather, price */}

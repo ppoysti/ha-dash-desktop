@@ -129,9 +129,9 @@ export function Weather({ style }: { style?: React.CSSProperties }) {
               style={{ background: c.area, borderRadius: 12, padding: '10px 0', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', minWidth: 0 }}
             >
               <span style={{ fontSize: 13, color: c.label }}>{String(t.getHours()).padStart(2, '0')}</span>
-              <Icon path={conditionIcon(f.condition, t)} size={24} color="#cfcfcf" />
+              <Icon path={conditionIcon(f.condition, t)} size={24} color={c.forecastIcon} />
               <span style={{ fontSize: 15, fontWeight: 500, color: tempColour(f.temperature) }}>{fmtTemp(f.temperature)} °C</span>
-              <span style={{ fontSize: 13, color: mm ? '#a9c4ee' : c.disabled }}>{mm} mm</span>
+              <span style={{ fontSize: 13, color: mm ? c.lightBlue : c.disabled }}>{mm} mm</span>
             </div>
           );
         })}

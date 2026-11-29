@@ -1,4 +1,4 @@
-import { c } from '../tokens';
+import { alpha, c } from '../tokens';
 
 export interface Bar {
   /** 0–1 position between the chart's low and high. */
@@ -85,12 +85,11 @@ export function BarChart({
   );
 }
 
-/** 35 % of a #rrggbb colour (grey stays a flat dark grey). */
-export function dim(hex: string) {
-  if (!hex.startsWith('#')) return hex;
-  if (hex === c.text) return '#4a4a4a';
-  const n = parseInt(hex.slice(1), 16);
-  return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},0.35)`;
+/** 35 % of the colour (a 0 ° bar, drawn in white when current, dims to a flat dark grey). */
+export function dim(colour: string) {
+  if (colour === 'transparent') return colour;
+  if (colour === c.text) return c.zeroBar;
+  return alpha(colour, 35);
 }
 
 /** Hour label every 3rd bar counted from "Now" (so a label never crowds the "Now" bar). */

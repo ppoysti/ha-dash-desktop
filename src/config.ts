@@ -16,6 +16,9 @@ import { createContext, useContext } from 'react';
  *       entities: [light.a, { entity: light.b, name: Floor lamp, icon: mdi:floor-lamp }]
  *   fallback_light: light.hallway   # "All lights off" when already off → this at 50 %
  *   nordpool: { entry: <Nord Pool config entry id>, area: FI }
+ *   colors:                       # optional; any key from `palette` in src/tokens.ts
+ *     green: "#5BD69A"
+ *     warm: "#FFB36B"
  *   vacuum:
  *     viewBox: "0 0 1000 800"
  *     rooms:
@@ -79,9 +82,12 @@ export interface DashConfig {
   fallback_light: string;
   nordpool: { entry: string; area: string };
   vacuum: { viewBox: string; rooms: VacuumRoomConfig[] };
+  /** Colour overrides, e.g. { green: '#5BD69A' } — keys from `palette` in src/tokens.ts. */
+  colors: Record<string, string>;
 }
 
 export const exampleConfig: DashConfig = {
+  colors: {},
   people: [
     { entity: 'person.alex', name: 'Alex', color: 'green' },
     { entity: 'person.sam', name: 'Sam', color: 'red' },
@@ -120,6 +126,7 @@ export function resolveConfig(raw: Partial<DashConfig> | undefined): DashConfig 
     fallback_light: raw?.fallback_light ?? exampleConfig.fallback_light,
     nordpool: raw?.nordpool ?? exampleConfig.nordpool,
     vacuum: raw?.vacuum ?? exampleConfig.vacuum,
+    colors: raw?.colors ?? {},
   };
 }
 

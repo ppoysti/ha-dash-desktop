@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { mdiCheck, mdiHomeExportOutline } from '@mdi/js';
 import { Card, Dot, Icon } from '../ui';
-import { c, identity, space } from '../tokens';
+import { alpha, c, identity, space } from '../tokens';
 import { useConfig, type PersonConfig } from '../config';
 import { useEntity } from '../hass';
 
@@ -107,8 +107,8 @@ function Avatar({ person }: { person: PersonConfig }) {
         width: 40,
         height: 40,
         borderRadius: '50%',
-        border: `2px solid ${home ? colour : hexA(colour, 0.4)}`,
-        background: home ? '#2e2e2e' : c.dim,
+        border: `2px solid ${home ? colour : alpha(colour, 40)}`,
+        background: home ? c.avatar : c.dim,
         color: home ? c.text : c.disabled,
         display: 'flex',
         alignItems: 'center',
@@ -145,10 +145,4 @@ function Avatar({ person }: { person: PersonConfig }) {
       </span>
     </div>
   );
-}
-
-/** #rrggbb + alpha → rgba() */
-export function hexA(hex: string, a: number) {
-  const n = parseInt(hex.slice(1), 16);
-  return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
 }

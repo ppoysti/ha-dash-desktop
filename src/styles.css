@@ -10,8 +10,8 @@
   font-family: 'Inter Variable', Inter, system-ui, -apple-system, sans-serif;
   font-variant-numeric: tabular-nums;
   -webkit-font-smoothing: antialiased;
-  color: #fff;
-  background: #111111;
+  color: var(--hd-text, #ffffff);
+  background: var(--hd-canvas, #111111);
   -webkit-tap-highlight-color: transparent;
   user-select: none;
   -webkit-user-select: none;
@@ -71,7 +71,7 @@ button:disabled:active {
 }
 .unit {
   font-size: 14px;
-  color: #a3a3a3;
+  color: var(--hd-label, #a3a3a3);
   font-weight: 400;
   margin-left: 3px;
   white-space: nowrap;

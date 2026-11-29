@@ -2,7 +2,8 @@
  * Design tokens — mirror the decisions log (claude/dashboard-decisions.md, "Design system").
  * Change values here, not in components.
  */
-export const c = {
+/** Default palette. Every key can be overridden from the card YAML (`colors:`). */
+export const palette = {
   canvas: '#111111',
   card: '#191919',
   hairline: '#242424',
@@ -11,22 +12,49 @@ export const c = {
   controlInArea: '#333333', // pressable inside a grey area
   ring: '#3a3a3a',
   dim: '#262626',
+  avatar: '#2e2e2e',
+  zeroBar: '#4a4a4a', // dimmed bar for a 0 ° reading
   selected: '#f2f2f2',
   onSelected: '#111111',
   text: '#ffffff',
   textSoft: '#e6e6e6',
   label: '#a3a3a3',
   icon: '#8f8f8f',
+  forecastIcon: '#cfcfcf',
   disabled: '#6b6b6b',
   green: '#5BD69A',
   amber: '#F2C14E',
   red: '#F06A6A',
   blue: '#5B8FD9',
+  lightBlue: '#a9c4ee', // holiday text, precipitation
   warm: '#FFB36B', // lights on, 2700 K
   amberTint: '#2a2414',
   redTint: '#3d1c1c',
   bannerTint: '#2e1616',
 } as const;
+
+export type PaletteKey = keyof typeof palette;
+
+/** CSS variable name for a palette key: green → --hd-green */
+export const cssVar = (k: PaletteKey) => `--hd-${k.replace(/[A-Z]/g, (m) => '-' + m.toLowerCase())}`;
+
+/**
+ * Colours as CSS variables with the defaults as fallback, so components never hard-code a colour.
+ * The card sets the variables from `colors:` on its root element.
+ */
+export const c = Object.fromEntries(Object.entries(palette).map(([k, v]) => [k, `var(${cssVar(k as PaletteKey)}, ${v})`])) as {
+  readonly [K in PaletteKey]: string;
+};
+
+/** Root style that applies colour overrides from the config. Unknown keys are ignored. */
+export function paletteVars(overrides: Partial<Record<string, string>> | undefined): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const [k, v] of Object.entries(overrides ?? {})) if (k in palette && typeof v === 'string') out[cssVar(k as PaletteKey)] = v;
+  return out;
+}
+
+/** A colour at `pct` % strength over transparent (works with CSS variables; iPadOS 16.2+). */
+export const alpha = (colour: string, pct: number) => `color-mix(in srgb, ${colour} ${pct}%, transparent)`;
 
 /** Identity colours for people and vacuum rooms (exceptions to "colour = status only"). */
 export const identity = { green: c.green, red: c.red, amber: c.amber, blue: c.blue } as const;
