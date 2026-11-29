@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import { Card, Todo } from './ui';
 import { c, paletteVars, size, space } from './tokens';
 import { useConfig } from './config';
 import { useHass } from './hass';
@@ -8,6 +7,7 @@ import { Weather } from './sections/Weather';
 import { Price } from './sections/Price';
 import { Calendar } from './sections/Calendar';
 import { Lights } from './sections/Lights';
+import { RightPanel } from './sections/RightPanel';
 
 /** When the connection to HA drops: clock shows "Offline · N min", everything else dims to 45 %. */
 function useOfflineSince(): number | undefined {
@@ -57,9 +57,7 @@ export function App() {
       <div style={{ display: 'grid', gridTemplateRows: `minmax(0, 1fr) ${size.lightsHeight}px`, gap: space.gap, minHeight: 0, ...dim }}>
         <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 360fr) minmax(0, 470fr)', gap: space.gap, minHeight: 0 }}>
           <Calendar />
-          <Card>
-            <Todo name="Climate / Car / Vacuum / Maintenance" />
-          </Card>
+          <RightPanel resetKey={resetKey} />
         </div>
         <Lights resetKey={resetKey} />
       </div>

@@ -75,7 +75,8 @@ export function createMockHass(onChange: (h: Hass) => void): Hass {
       const hourNow = Math.floor(Date.now() / H) * H;
       if (msg.type === 'history/history_during_period') {
         const id = msg.entity_ids[0];
-        const pts = Array.from({ length: 12 }, (_, i) => ({ s: String(-5.2 + Math.sin(i / 2) * 0.8), lu: (hourNow - (11 - i) * H + 600_000) / 1000 }));
+        const base = Number(states[id]?.state ?? -5) || 0;
+        const pts = Array.from({ length: 12 }, (_, i) => ({ s: String(base - 0.5 + Math.sin(i / 2) * 0.8), lu: (hourNow - (11 - i) * H + 600_000) / 1000 }));
         return { [id]: pts } as any;
       }
       if (msg.type === 'call_service' && msg.domain === 'weather') {
