@@ -19,7 +19,7 @@ npm run typecheck
 npm run build        # → dist/ha-dash.js (one self-contained ES module, Inter font inlined)
 ```
 
-**Releases.** Push a version tag (`git tag v0.2.0 && git push origin v0.2.0`). The Release workflow builds the card and attaches `ha-dash.js` to a GitHub release.
+**Releases.** Bump `version` in `package.json` and push to `main`: the Release workflow builds the card and publishes `ha-dash.js` as GitHub release `v<version>` (pushing a `v*` tag by hand works too). Pushes that don't change the version don't make a release.
 
 **Install / update through the Marketplace (HACS).** Add this repository as a custom repository of type *Dashboard*, install it, and Home Assistant registers the resource and offers each new release as an update (with cache-busting).
 
