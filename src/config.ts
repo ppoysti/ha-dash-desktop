@@ -10,7 +10,10 @@ import { createContext, useContext } from 'react';
  *     - { entity: calendar.someone, person: Someone }
  *     - { entity: calendar.holidays, holiday: true }
  *   lights:                       # tabs in order; switch.* = on/off only
- *     - { key: living, name: Living, entities: [light.a, light.b] }
+ *     - key: living
+ *       name: Living
+ *       icon: mdi:television
+ *       entities: [light.a, { entity: light.b, name: Floor lamp, icon: mdi:floor-lamp }]
  *   fallback_light: light.hallway   # "All lights off" when already off → this at 50 %
  *   nordpool: { entry: <Nord Pool config entry id>, area: FI }
  *   vacuum:
@@ -51,10 +54,22 @@ export interface VacuumRoomConfig {
   label: [number, number];
 }
 
+export interface LightConfig {
+  entity: string;
+  /** Short name on the tile (default: the entity's friendly name). */
+  name?: string;
+  /** MDI icon, e.g. "mdi:floor-lamp" (default: the entity's icon, else a bulb). */
+  icon?: string;
+}
+
 export interface LightRoomConfig {
   key: string;
+  /** Tab label. */
   name: string;
-  entities: string[];
+  /** Tab / room tile icon, e.g. "mdi:television". */
+  icon?: string;
+  /** Entity ids or { entity, name, icon }. switch.* and on/off-only lights toggle on tap. */
+  entities: (string | LightConfig)[];
 }
 
 export interface DashConfig {

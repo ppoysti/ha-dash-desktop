@@ -10,6 +10,22 @@ export function Icon({ path, size: s = size.iconInline, color = c.icon, style }:
   );
 }
 
+/**
+ * Any MDI icon by name ("mdi:television"), drawn by Home Assistant's own <ha-icon>
+ * (so the bundle doesn't carry the whole icon set). Falls back to `fallback` outside HA.
+ */
+export function HaIcon({ icon, fallback, size: s = size.iconInline, color = c.icon }: { icon?: string; fallback: string; size?: number; color?: string }) {
+  if (icon && typeof customElements !== 'undefined' && customElements.get('ha-icon')) {
+    return (
+      <span style={{ display: 'inline-flex', width: s, height: s, color, flex: 'none', ['--mdc-icon-size' as any]: `${s}px` }}>
+        {/* @ts-expect-error custom element */}
+        <ha-icon icon={icon} />
+      </span>
+    );
+  }
+  return <Icon path={fallback} size={s} color={color} />;
+}
+
 /* ---------- Surfaces ---------- */
 /** Section card: #191919, hairline, radius 20, padding 8. */
 export function Card({ children, style, className }: { children: ReactNode; style?: CSSProperties; className?: string }) {
@@ -143,11 +159,13 @@ export function Segmented<T extends string>({
   value,
   onChange,
   style,
+  height = 36,
 }: {
   items: { value: T; label: ReactNode; dot?: string }[];
   value: T;
   onChange: (v: T) => void;
   style?: CSSProperties;
+  height?: number;
 }) {
   return (
     <div
@@ -171,10 +189,10 @@ export function Segmented<T extends string>({
             aria-selected={on}
             onClick={() => onChange(it.value)}
             style={{
-              height: 36,
+              height,
               borderRadius: radius.tab,
-              background: on ? c.selected : 'transparent',
-              color: on ? c.onSelected : c.label,
+              background: on ? c.control : 'transparent',
+              color: on ? c.text : c.icon,
               fontSize: 15,
               fontWeight: 500,
               display: 'flex',

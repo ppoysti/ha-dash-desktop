@@ -27,7 +27,7 @@ const initial: HassEntity[] = [
   ent('light.living_room_floor_lamp', 'on', { friendly_name: 'Floor lamp', brightness: 153 }),
   ent('light.living_room_table_lamp', 'on', { friendly_name: 'Table lamp', brightness: 102 }),
   ent('light.kitchen_dining_ceiling_lamp', 'off', { friendly_name: 'Dining ceiling lamp' }),
-  ent('light.kitchen_showcase_lights', 'on', { friendly_name: 'Showcase lights', brightness: 255 }),
+  ent('light.kitchen_showcase_lights', 'on', { friendly_name: 'Showcase lights', supported_color_modes: ['onoff'] }),
   ent('switch.kitchen_grow_light', 'on', { friendly_name: 'Grow light' }),
   ent('light.bedroom_lamp_1', 'off', { friendly_name: 'Lamp 1' }),
   ent('light.bedroom_lamp_2', 'off', { friendly_name: 'Lamp 2' }),

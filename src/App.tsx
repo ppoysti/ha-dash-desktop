@@ -6,6 +6,7 @@ import { Clock } from './sections/Clock';
 import { Weather } from './sections/Weather';
 import { Price } from './sections/Price';
 import { Calendar } from './sections/Calendar';
+import { Lights } from './sections/Lights';
 
 /** When the connection to HA drops: clock shows "Offline · N min", everything else dims to 45 %. */
 function useOfflineSince(): number | undefined {
@@ -25,6 +26,7 @@ function useOfflineSince(): number | undefined {
  */
 export function App() {
   const offlineSince = useOfflineSince();
+  const [resetKey] = useState(0); // bumped by the 2-min auto-return (step 10)
   const dim = { opacity: offlineSince ? 0.45 : 1, transition: 'opacity 150ms ease-out' };
   return (
     <div
@@ -56,9 +58,7 @@ export function App() {
             <Todo name="Climate / Car / Vacuum / Maintenance" />
           </Card>
         </div>
-        <Card>
-          <Todo name="Lights" />
-        </Card>
+        <Lights resetKey={resetKey} />
       </div>
     </div>
   );
