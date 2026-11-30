@@ -5,7 +5,7 @@
 import {
   mdiAirConditioner,
   mdiArrowOscillating,
-  mdiBedKingOutline,
+  mdiBedKing,
   mdiChevronLeft,
   mdiChevronRight,
   mdiFan,
@@ -142,7 +142,7 @@ export function ClimateMain({ onMore }: { onMore: () => void }) {
       </Area>
       <div style={{ display: 'grid', gridTemplateRows: `repeat(${E.rooms.length}, minmax(0, 1fr))`, gap: space.gap, flex: 1, minHeight: 0 }}>
         {E.rooms.map((r) => (
-          <RoomRow key={r.key} name={r.name} icon={r.key === 'bedroom' ? mdiBedKingOutline : mdiTelevision} temp={r.temp} humidity={r.humidity} />
+          <RoomRow key={r.key} name={r.name} icon={r.key === 'bedroom' ? mdiBedKing : mdiTelevision} temp={r.temp} humidity={r.humidity} />
         ))}
       </div>
     </div>

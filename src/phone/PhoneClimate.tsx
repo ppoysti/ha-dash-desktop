@@ -4,7 +4,7 @@
  * picking a mode turns it on.
  */
 import type { ReactNode } from 'react';
-import { mdiArrowDown, mdiArrowUp, mdiCalendarArrowRight, mdiThermometerLines, mdiWeatherWindy, mdiBedKingOutline, mdiFan, mdiFire, mdiMinus, mdiPlus, mdiPower, mdiSnowflake, mdiTelevision, mdiThermostatAuto, mdiWaterPercent } from '@mdi/js';
+import { mdiArrowDown, mdiArrowUp, mdiCalendarArrowRight, mdiThermometerLines, mdiWeatherWindy, mdiBedKing, mdiFan, mdiFire, mdiMinus, mdiPlus, mdiPower, mdiSnowflake, mdiTelevision, mdiThermostatAuto, mdiWaterPercent } from '@mdi/js';
 import { Icon } from '../ui';
 import { c, tempColour } from '../tokens';
 import { E } from '../entities';
@@ -23,7 +23,7 @@ export function PhoneClimate() {
         <div style={lbl}>Indoor</div>
         <div style={{ display: 'grid', gridTemplateColumns: `repeat(${E.rooms.length}, minmax(0, 1fr))`, gap: 8 }}>
           {E.rooms.map((r) => (
-            <Room key={r.key} name={r.name} icon={r.key === 'bedroom' ? mdiBedKingOutline : mdiTelevision} temp={r.temp} humidity={r.humidity} />
+            <Room key={r.key} name={r.name} icon={r.key === 'bedroom' ? mdiBedKing : mdiTelevision} temp={r.temp} humidity={r.humidity} />
           ))}
         </div>
       </PCard>
