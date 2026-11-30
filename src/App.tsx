@@ -137,6 +137,8 @@ export function App() {
         height: '100%',
         minHeight: 600,
         padding: 16,
+        // The leak banner gets its own space at the top, so it never covers a sheet's Close button
+        paddingTop: leak?.state === 'on' ? 76 : 16,
         display: 'grid',
         gridTemplateColumns: 'minmax(0, 360fr) minmax(0, 390fr) minmax(372px, 384fr)',
         gridTemplateRows: 'minmax(0, 1fr) clamp(120px, calc(100% - 680px), 140px)',
@@ -182,10 +184,10 @@ export function App() {
       </div>
 
       {/* Right: car, AC, vacuum */}
-      <div style={{ ...column, ...dim }}>
+      <div style={{ ...column, overflow: 'hidden', ...dim }}>
         <CarCard open={setRight} />
         <AcCard onMore={() => setRight('ac')} />
-        <PhoneVacuum wall resetKey={resetKey} style={{ flex: '1 1 0', minHeight: 200 }} />
+        <PhoneVacuum wall resetKey={resetKey} style={{ flex: '1 1 0', minHeight: 160 }} />
         {right === 'ac' && <Ac onClose={() => setRight(null)} style={{ ...sheet, overflow: 'auto' }} />}
         {/* One sheet for Car › More and Departure, so moving between them swaps the content without the card fading in again */}
         {(right === 'carMore' || right === 'departure') && (
@@ -217,8 +219,8 @@ export function App() {
             right: 8,
             zIndex: 20,
             background: c.bannerTint,
-            borderRadius: 20,
-            padding: '12px 12px 12px 18px',
+            borderRadius: 18,
+            padding: '8px 8px 8px 18px',
             display: 'flex',
             alignItems: 'center',
             gap: 12,

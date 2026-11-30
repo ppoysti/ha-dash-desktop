@@ -3,7 +3,7 @@
  * plus the More, Departure 1 settings and PIN pad sub-views. Data and commands go through the
  * kia_uvo integration; unlocking goes through script.unlock_car, which checks the PIN in HA.
  */
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   mdiAlertCircleOutline,
   mdiBackspaceOutline,
@@ -400,6 +400,16 @@ export function CarMore({ onDeparture }: { onBack?: () => void; onDeparture?: ()
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [JSON.stringify(pendingLimit)]);
+  // Closing the sheet within those 1.5 s must not drop the change: send what's pending right away
+  const pendingLimitRef = useRef(pendingLimit);
+  pendingLimitRef.current = pendingLimit;
+  useEffect(
+    () => () => {
+      for (const [id, value] of Object.entries(pendingLimitRef.current)) cmd.run(id, () => call('number.set_value', id, { value }));
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [],
+  );
   const alerts = useCarAlerts();
   const updated = useStateValue(C.lastUpdated);
   const v12 = useNumber(C.battery12v);
@@ -598,6 +608,17 @@ export function DepartureSettings({ onBack }: { onBack: () => void }) {
     return () => clearTimeout(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [JSON.stringify(pending)]);
+  // Leaving the sheet within those 1.5 s must not drop the change: write it right away
+  const latest = useRef({ hass, pending });
+  latest.current = { hass, pending };
+  useEffect(
+    () => () => {
+      const { hass: h, pending: p } = latest.current;
+      if (Object.keys(p).length) cmd.run('schedule', () => writeSchedule(h, p));
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [],
+  );
 
   const stepTime = (d: number) => {
     const [h, m] = (time || '07:30').split(':').map(Number);

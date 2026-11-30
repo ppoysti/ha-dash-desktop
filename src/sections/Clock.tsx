@@ -46,7 +46,7 @@ export function useClockSize(maxFrac = 0.98) {
     measure();
     document.fonts?.ready.then(measure);
     return () => ro.disconnect();
-  }, []);
+  }, [maxFrac]);
   return { ref, probe, px };
 }
 
