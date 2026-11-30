@@ -177,7 +177,7 @@ export function App() {
       {/* Middle: the week; a light room opens over it */}
       <div style={{ ...column, ...dim }}>
         <Calendar />
-        {room && <RoomPanel key={room} roomKey={room} onClose={() => setRoom(null)} />}
+        {room && <RoomPanel roomKey={room} onClose={() => setRoom(null)} />}
       </div>
 
       {/* Right: car, AC, vacuum */}

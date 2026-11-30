@@ -198,13 +198,22 @@ export function RoomPanel({ roomKey, onClose }: { roomKey: string; onClose: () =
   const ls = room.entities.map((x) => toLight(hass, x));
   const on = ls.filter((l) => l.on).length;
   return (
-    <PCard className="appear" style={{ position: 'absolute', inset: 0, zIndex: 5 }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-        <div style={{ flex: 1, minWidth: 0 }}>
-          <div className="ellipsis" style={{ fontSize: 20, fontWeight: 600 }}>
+    // Opacity-only fade when the panel opens; switching rooms just swaps the content (no remount).
+    // A tap on empty space in the panel (not on a row or button) closes it.
+    <PCard
+      className="fade"
+      style={{ position: 'absolute', inset: 0, zIndex: 5 }}
+      onClick={(e) => {
+        const t = e.target as HTMLElement;
+        if (t === e.currentTarget || t.dataset.empty !== undefined) onClose();
+      }}
+    >
+      <div data-empty style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+        <div data-empty style={{ flex: 1, minWidth: 0 }}>
+          <div data-empty className="ellipsis" style={{ fontSize: 20, fontWeight: 600 }}>
             {room.name}
           </div>
-          <div style={{ fontSize: 13, color: on ? c.warm : c.label }}>{on ? `${on} of ${ls.length} on` : 'All off'}</div>
+          <div data-empty style={{ fontSize: 13, color: on ? c.warm : c.label }}>{on ? `${on} of ${ls.length} on` : 'All off'}</div>
         </div>
         <PBtn
           warm={on > 0}
@@ -224,6 +233,7 @@ export function RoomPanel({ roomKey, onClose }: { roomKey: string; onClose: () =
         </PBtn>
       </div>
       <div
+        data-empty
         className="scroll"
         style={{
           flex: 1,

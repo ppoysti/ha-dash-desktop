@@ -4,6 +4,7 @@
  * card in one grey (c.area = c.control) with radius 14, buttons 44 px / radius 13.
  * Colours come from the phone palette (tokens.ts → phonePalette) via the usual CSS variables.
  */
+import type React from 'react';
 import type { CSSProperties, ReactNode } from 'react';
 import { c } from '../tokens';
 
@@ -21,10 +22,11 @@ export const P = {
 /** Big numbers: tabular digits, slightly tight. */
 export const num: CSSProperties = { fontVariantNumeric: 'tabular-nums', letterSpacing: -0.5 };
 
-export function PCard({ children, style, className }: { children: ReactNode; style?: CSSProperties; className?: string }) {
+export function PCard({ children, style, className, onClick }: { children: ReactNode; style?: CSSProperties; className?: string; onClick?: (e: React.MouseEvent<HTMLElement>) => void }) {
   return (
     <section
       className={className}
+      onClick={onClick}
       style={{ position: 'relative', background: c.card, border: `1px solid ${c.hairline}`, borderRadius: P.card, padding: P.pad, display: 'flex', flexDirection: 'column', gap: P.gap, minWidth: 0, ...style }}
     >
       {children}
@@ -94,3 +96,36 @@ export function PBtn({
 
 /** 13 px grey label. */
 export const lbl: CSSProperties = { fontSize: 13, fontWeight: 500, color: c.label };
+
+/**
+ * Card header shared by the car, AC and vacuum cards (wall and phone): small label, the state in
+ * one bold line, then a quiet meta line. `big` is the phone size (state 20 px), the wall uses 15 px.
+ */
+export function CardHead({ label, state, stateColour = c.text, meta, big = false, children }: { label: string; state: ReactNode; stateColour?: string; meta?: ReactNode; big?: boolean; children?: ReactNode }) {
+  return (
+    <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12, minWidth: 0 }}>
+      <div style={{ flex: 1, minWidth: 0 }}>
+        <div style={lbl}>{label}</div>
+        {big ? (
+          <>
+            <div className="ellipsis" style={{ fontSize: 20, fontWeight: 600, lineHeight: 1.25, marginTop: 2, color: stateColour }}>
+              {state}
+            </div>
+            {meta !== undefined && (
+              <div className="ellipsis" style={{ ...lbl, marginTop: 2 }}>
+                {meta || '\u00a0'}
+              </div>
+            )}
+          </>
+        ) : (
+          // Wall: one line — bold state, then the details in the label colour (saves a line for the tiles below)
+          <div className="ellipsis" style={{ fontSize: 15, fontWeight: 600, lineHeight: 1.25, marginTop: 2, color: stateColour }}>
+            {state}
+            {meta ? <span style={{ fontWeight: 500, fontSize: 13, color: c.label }}> · {meta}</span> : null}
+          </div>
+        )}
+      </div>
+      {children}
+    </div>
+  );
+}

@@ -12,7 +12,7 @@ import { useCall, useEntity, useNumber } from '../hass';
 import { useDailyForecast, useHourlyForecast } from '../data';
 import { CONDITION, conditionIcon, fmtTemp, toMs } from '../sections/Weather';
 import { FANS, PRESETS, SWINGS, useAc } from '../sections/Climate';
-import { Badge, lbl, num, P, PBtn, PCard } from './ui';
+import { CardHead, lbl, num, P, PBtn, PCard } from './ui';
 import { useIsNight } from '../scene';
 
 export function PhoneClimate() {
@@ -159,7 +159,6 @@ function Room({ name, icon, temp, humidity }: { name: string; icon: string; temp
   );
 }
 
-const STATE_WORD: Record<string, string> = { heat: 'Heating', cool: 'Cooling', auto: 'Auto', dry: 'Drying', fan_only: 'Fan only' };
 const MODE_BUTTONS: [string, string, string][] = [
   ['heat', 'Heat', mdiFire],
   ['cool', 'Cool', mdiSnowflake],
@@ -170,7 +169,7 @@ const MODE_BUTTONS: [string, string, string][] = [
 
 export function Ac({ onClose, style }: { onClose?: () => void; style?: React.CSSProperties } = {}) {
   const call = useCall();
-  const { on, a, mode } = useAc();
+  const { on, a, mode, stateWord, stateColour } = useAc();
   const target: number | undefined = a.temperature;
   const step: number = a.target_temp_step ?? 1;
   const setTemp = (d: number) => {
@@ -187,14 +186,7 @@ export function Ac({ onClose, style }: { onClose?: () => void; style?: React.CSS
 
   return (
     <PCard style={style}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-        <Badge>
-          <Icon path={mdiWeatherWindy} size={20} color={on ? c.text : c.icon} />
-        </Badge>
-        <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={{ fontSize: 17, fontWeight: 600 }}>Air conditioner</div>
-          <div style={{ ...lbl, marginTop: 1, color: on ? c.textSoft : c.label }}>{on ? (STATE_WORD[mode ?? ''] ?? 'On') : 'Off'}</div>
-        </div>
+      <CardHead label="AC" state={stateWord} stateColour={stateColour} big={!onClose}>
         <button
           onClick={() => call(on ? 'climate.turn_off' : 'climate.turn_on', E.ac)}
           aria-label={on ? 'Turn AC off' : 'Turn AC on'}
@@ -208,7 +200,7 @@ export function Ac({ onClose, style }: { onClose?: () => void; style?: React.CSS
             Close
           </PBtn>
         )}
-      </div>
+      </CardHead>
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: P.gap, opacity: on ? 1 : 0.45, transition: 'opacity 150ms ease-out' }}>
         <div style={{ display: 'grid', gridTemplateColumns: '64px minmax(0, 1fr) 64px', alignItems: 'center', gap: 8 }}>

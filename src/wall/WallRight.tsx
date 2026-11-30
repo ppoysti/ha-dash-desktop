@@ -2,7 +2,7 @@
  * Wall, right column (concept board Main, 30 Nov): the car and AC cards. The vacuum card is the
  * phone's (PhoneVacuum `wall`). Their More views open as sheets over the column (Wall.tsx).
  */
-import { mdiWeatherWindy, mdiCarElectric, mdiChevronRight, mdiFan, mdiFire, mdiLockOpenVariantOutline, mdiLockOutline, mdiMinus, mdiPlus, mdiPower, mdiSnowflake, mdiThermostatAuto } from '@mdi/js';
+import { mdiCarElectric, mdiChevronRight, mdiFan, mdiFire, mdiLockOpenVariantOutline, mdiLockOutline, mdiMinus, mdiPlus, mdiPower, mdiSnowflake, mdiThermostatAuto } from '@mdi/js';
 import { Icon } from '../ui';
 import { c, tempColour } from '../tokens';
 import { E } from '../entities';
@@ -11,7 +11,7 @@ import { useConfig } from '../config';
 import { ago, CmdButton, duration, useCarAlerts, useCarCommand, type SubView } from '../sections/Car';
 import { useAc } from '../sections/Climate';
 import { fmtTemp } from '../sections/Weather';
-import { Badge, lbl, num, P, PBtn, PCard } from '../phone/ui';
+import { CardHead, lbl, num, P, PBtn, PCard } from '../phone/ui';
 
 const C = E.car;
 
@@ -77,12 +77,15 @@ export function CarCard({ open }: { open: (v: SubView) => void }) {
         </div>
         <div
           style={{
-            fontSize: 13,
+            fontSize: 15,
+            fontWeight: 600,
             marginTop: 2,
-            color: charging ? c.green : c.label,
+            color: charging ? c.green : c.textSoft,
           }}
         >
-          {charging ? `Charging${chargeMin ? ` · ${duration(chargeMin)} left` : ''}` : plugged ? 'Plugged in' : 'Not charging'}
+          {/* Same style as the AC and vacuum state lines: bold state, details in the label colour */}
+          {charging ? 'Charging' : plugged ? 'Plugged in' : 'Not charging'}
+          {charging && chargeMin ? <span style={{ fontSize: 13, fontWeight: 500, color: c.label }}> · {duration(chargeMin)} left</span> : null}
         </div>
         <div
           style={{
@@ -122,7 +125,7 @@ export function CarCard({ open }: { open: (v: SubView) => void }) {
             <Icon path={mdiChevronRight} size={14} color={worst} />
           </button>
         ) : (
-          <div style={{ fontSize: 12, color: c.label, marginTop: 6 }}>
+          <div style={{ fontSize: 13, color: c.label, marginTop: 6 }}>
             Battery {battery === undefined ? '–' : `${Math.round(battery)} %`} · {ago(updated)}
           </div>
         )}
@@ -174,7 +177,7 @@ const QUICK: [string, string, string][] = [
 
 export function AcCard({ onMore }: { onMore: () => void }) {
   const call = useCall();
-  const { on, a, meta, mode } = useAc();
+  const { on, a, mode, stateWord, stateColour, settings } = useAc();
   const target: number | undefined = a.temperature;
   const step: number = a.target_temp_step ?? 1;
   const setTemp = (d: number) => {
@@ -192,31 +195,8 @@ export function AcCard({ onMore }: { onMore: () => void }) {
         gap: 8,
       }}
     >
-      <div
-        style={{
-          gridColumn: 'span 3',
-          display: 'flex',
-          alignItems: 'center',
-          gap: 10,
-          minWidth: 0,
-        }}
-      >
-        <Badge>
-          <Icon path={mdiWeatherWindy} size={20} color={on ? c.text : c.icon} />
-        </Badge>
-        <div style={{ minWidth: 0 }}>
-          <div style={lbl}>Air conditioner</div>
-          <div
-            className="ellipsis"
-            style={{
-              fontSize: 13,
-              color: on ? c.textSoft : c.label,
-              marginTop: 2,
-            }}
-          >
-            {meta.map((m) => m.t).join(' · ')}
-          </div>
-        </div>
+      <div style={{ gridColumn: 'span 3', minWidth: 0 }}>
+        <CardHead label="AC" state={stateWord} stateColour={stateColour} meta={settings} />
       </div>
       <PBtn on={on} pressed={on} label={on ? 'Turn AC off' : 'Turn AC on'} onClick={() => call(on ? 'climate.turn_off' : 'climate.turn_on', E.ac)}>
         <Icon path={mdiPower} size={20} color={on ? c.onSelected : c.textSoft} />

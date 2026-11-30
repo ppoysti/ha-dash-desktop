@@ -300,16 +300,20 @@ function IndoorRoom({ name, temp, humidity }: { name: string; temp: string; humi
         {h !== undefined && (
           <span
             style={{
+              // Pushed to the right edge so both rooms' humidity lines up; the drop sits close to its number
               display: 'inline-flex',
               alignItems: 'center',
-              gap: 2,
-              marginLeft: 8,
-              fontSize: 13,
+              gap: 3,
+              marginLeft: 'auto',
+              paddingLeft: 8,
+              fontSize: 14,
               color: c.label,
+              ...num,
+              letterSpacing: 0,
             }}
           >
-            <Icon path={mdiWaterOutline} size={13} color={c.forecastIcon} />
-            {Math.round(h)} %
+            <Icon path={mdiWaterOutline} size={14} color={c.forecastIcon} />
+            {Math.round(h)}%
           </span>
         )}
       </div>
@@ -434,9 +438,9 @@ export function Electricity({ onOpen }: { onOpen: () => void }) {
 export function PriceSheet({ onClose }: { onClose: () => void }) {
   const { now, next, lowest, priceColour } = usePriceSlots();
   const stats = [
-    { name: 'Now', v: now, t: undefined as number | undefined },
+    { name: 'Now', v: now },
     { name: 'Next hour', v: next, t: undefined },
-    { name: 'Lowest', v: lowest?.cents, t: lowest?.t },
+    { name: lowest ? `Lowest ${hhmm00(lowest.t)}` : 'Lowest', v: lowest?.cents },
   ];
   return (
     <PCard className="fade" style={{ position: 'absolute', inset: 0, zIndex: 5 }}>
@@ -466,17 +470,21 @@ export function PriceSheet({ onClose }: { onClose: () => void }) {
               minWidth: 0,
             }}
           >
-            <div style={{ fontSize: 12, color: c.label }}>{s.name}</div>
+            {/* The lowest hour's time goes in the label, so the value is just the price and always fits */}
+            <div className="ellipsis" style={{ fontSize: 12, color: c.label }}>{s.name}</div>
             <div
               className="ellipsis"
               style={{
-                fontSize: 15,
+                fontSize: 24,
                 fontWeight: 600,
+                lineHeight: 1.15,
+                marginTop: 2,
                 color: s.v === undefined ? c.text : priceColour(s.v),
+                ...num,
               }}
             >
-              {s.v === undefined ? '–' : `${s.v} c`}
-              {s.t !== undefined && <span style={{ color: c.label, fontWeight: 500 }}> · {hhmm00(s.t)}</span>}
+              {s.v === undefined ? '–' : s.v}
+              <span style={{ fontSize: 13, color: c.label, fontWeight: 500, letterSpacing: 0 }}> c</span>
             </div>
           </div>
         ))}

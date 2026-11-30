@@ -68,7 +68,12 @@ export function useAc() {
         ...(a.preset_mode && a.preset_mode !== 'none' ? [{ t: label(PRESETS, a.preset_mode), color: c.label }] : []),
       ]
     : [{ t: 'Off', color: c.label }];
-  return { e, on, a, meta, mode: on ? e!.state : undefined };
+  // For the card headers: "Heating" etc. and "Fan auto · Swing vertical" (also shown while off, so the header keeps its height)
+  const STATE: Record<string, string> = { heat: 'Heating', cool: 'Cooling', auto: 'Auto', heat_cool: 'Auto', dry: 'Drying', fan_only: 'Fan only' };
+  const stateWord = on ? (STATE[e!.state] ?? 'On') : 'Off';
+  const stateColour = !on ? c.label : e!.state === 'heat' ? c.tempWarm : e!.state === 'cool' ? c.tempCold : c.text;
+  const settings = [a.fan_mode && `Fan ${label(FANS, a.fan_mode).toLowerCase()}`, a.swing_mode && `Swing ${label(SWINGS, a.swing_mode).toLowerCase()}`].filter(Boolean).join(' · ');
+  return { e, on, a, meta, mode: on ? e!.state : undefined, stateWord, stateColour, settings };
 }
 
 /** Climate tab: AC card on top, then Living room / Bedroom rows. */

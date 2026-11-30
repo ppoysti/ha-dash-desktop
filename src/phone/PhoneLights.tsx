@@ -45,8 +45,9 @@ export function PhoneLights() {
         return (
           <PCard key={r.key} style={{ gap: 8 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 4 }}>
-              <Badge bg={on ? alpha(c.warm, 16) : c.area}>
-                <HaIcon icon={r.icon} fallback={mdiLightbulbGroupOutline} size={20} color={on ? c.warm : c.icon} />
+              {/* As big as the All on/off button next to it (44) */}
+              <Badge size={44} bg={on ? alpha(c.warm, 16) : c.area}>
+                <HaIcon icon={r.icon} fallback={mdiLightbulbGroupOutline} size={24} color={on ? c.warm : c.icon} />
               </Badge>
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div className="ellipsis" style={{ fontSize: 17, fontWeight: 600 }}>

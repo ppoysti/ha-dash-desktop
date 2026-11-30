@@ -39,6 +39,25 @@ export class HaDashCard extends HTMLElement {
   private fitTimer?: ReturnType<typeof setInterval>;
   /** Phone layout chosen (card setting `layout`, or "auto" by screen width). */
   private phone = false;
+  private touching = false;
+  private settleUntil = 0;
+  private settleTimer?: ReturnType<typeof setTimeout>;
+  private readonly onTouchStart = () => {
+    this.touching = true;
+    // Safety net in case the end of the touch is never reported (the native refresh may swallow it)
+    clearTimeout(this.settleTimer);
+    this.settleTimer = setTimeout(() => {
+      this.touching = false;
+      this.onResize();
+    }, 4000);
+  };
+  private readonly onTouchEnd = (e: TouchEvent) => {
+    if (e.touches.length) return;
+    this.touching = false;
+    this.settleUntil = Date.now() + 700;
+    clearTimeout(this.settleTimer);
+    this.settleTimer = setTimeout(this.onResize, 750);
+  };
   private readonly onResize = () => {
     cancelAnimationFrame(this.fitRaf);
     this.fitRaf = requestAnimationFrame(() => this.fit());
@@ -50,7 +69,12 @@ export class HaDashCard extends HTMLElement {
    */
   private fit() {
     if (!this.mount) return;
-    const top = Math.max(0, this.getBoundingClientRect().top);
+    // Pull-to-refresh / rubber-band scrolling drags the page down while a finger is on the screen:
+    // measuring then would shrink or grow the card mid-gesture. Wait until the touch has ended and
+    // the bounce has settled (re-checked from touchend).
+    if (this.touching || Date.now() < this.settleUntil) return;
+    // Page-relative top: an overscrolled page (negative scrollY) must not move the card's measured top
+    const top = Math.max(0, this.getBoundingClientRect().top + Math.min(0, window.scrollY));
     const vh = window.visualViewport?.height ?? window.innerHeight;
     const phone = this.isPhone();
     const h = `${Math.max(phone ? 400 : 600, Math.floor(vh - top))}px`;
@@ -105,6 +129,9 @@ export class HaDashCard extends HTMLElement {
     }
     window.addEventListener('resize', this.onResize);
     window.visualViewport?.addEventListener('resize', this.onResize);
+    window.addEventListener('touchstart', this.onTouchStart, { passive: true, capture: true });
+    window.addEventListener('touchend', this.onTouchEnd, { passive: true, capture: true });
+    window.addEventListener('touchcancel', this.onTouchEnd, { passive: true, capture: true });
     this.onResize();
     // The card's top moves without a window resize when Kiosk Mode hides the header, so re-check now and then
     clearInterval(this.fitTimer);
@@ -114,6 +141,10 @@ export class HaDashCard extends HTMLElement {
 
   disconnectedCallback() {
     clearInterval(this.fitTimer);
+    clearTimeout(this.settleTimer);
+    window.removeEventListener('touchstart', this.onTouchStart, { capture: true });
+    window.removeEventListener('touchend', this.onTouchEnd, { capture: true });
+    window.removeEventListener('touchcancel', this.onTouchEnd, { capture: true });
     window.removeEventListener('resize', this.onResize);
     window.visualViewport?.removeEventListener('resize', this.onResize);
     this.root?.unmount();

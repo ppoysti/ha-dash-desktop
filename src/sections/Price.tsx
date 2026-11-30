@@ -55,6 +55,7 @@ export function PriceChart() {
       }))}
       hi={String(hi)}
       lo={String(lo)}
+      mid={hi - lo >= 2 ? String(Math.round((hi + lo) / 2)) : undefined}
       labelWidth={18}
       barGap={4}
       minFrac={0.08}

@@ -178,11 +178,11 @@ export function Calendar() {
       <div className="scroll" style={{ flex: 1, minHeight: 0 }}>
         {days.map((day, i) => {
           const isToday = i === 0;
-          const wd = i === 0 ? 'Today' : i === 1 ? 'Tomorrow' : WD[day.date.getDay()];
+          const wd = i === 0 ? 'Today' : WD[day.date.getDay()]; // no "Tomorrow": keeps the day column narrow
           const empty = day.events.length === 0 && day.holidays.length === 0;
           return (
-            <div key={day.date.getTime()} style={{ display: 'flex', gap: 14, padding: '10px 0', borderTop: `1px solid ${c.hairline}` }}>
-              <div style={{ width: 64, flex: 'none' }}>
+            <div key={day.date.getTime()} style={{ display: 'flex', gap: 12, padding: '10px 0', borderTop: `1px solid ${c.hairline}` }}>
+              <div style={{ width: 40, flex: 'none' }}>
                 <div style={{ fontSize: 12, fontWeight: 600, color: isToday ? c.green : c.label }}>{wd}</div>
                 <div style={{ fontSize: 24, fontWeight: 600, lineHeight: 1.1, color: isToday ? c.text : c.textSoft, ...num }}>{day.date.getDate()}</div>
               </div>

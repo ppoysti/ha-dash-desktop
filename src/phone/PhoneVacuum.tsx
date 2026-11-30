@@ -3,12 +3,12 @@
  * big action. Same data and actions as the wall's floor plan (useVacuumView); the phone shows
  * tiles because a floor plan is too small to tap on a phone.
  */
-import { mdiFloorPlan, mdiHomeImportOutline, mdiPause, mdiPlay, mdiRobotVacuum, mdiStop, mdiWater, mdiWaterOutline } from '@mdi/js';
+import { mdiFloorPlan, mdiHomeImportOutline, mdiPause, mdiPlay, mdiStop, mdiWater, mdiWaterOutline } from '@mdi/js';
 import { HaIcon, Icon, Strip } from '../ui';
 import { c, identity } from '../tokens';
 import { useHass } from '../hass';
 import { useVacuumView, type RoomKind } from '../sections/Vacuum';
-import { Badge, lbl, num, P, PBtn, PCard } from './ui';
+import { CardHead, lbl, num, P, PBtn, PCard } from './ui';
 
 /**
  * Tile look per room state (concept "dark grey rooms"): every tile is the card grey; the room's
@@ -43,30 +43,8 @@ export function PhoneVacuum({ wall = false, resetKey = 0, style }: { wall?: bool
   return (
     // Fills the tab: the room tiles take whatever height is left
     <PCard style={{ flex: '1 0 auto', ...(wall ? { gap: 10 } : {}), ...style }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-        <Badge>
-          <Icon path={mdiRobotVacuum} size={20} color={state === 'ready' ? c.icon : wordColour} />
-        </Badge>
-        {wall ? (
-          // Wall: small label + state, like the car's Range and the AC's label (the tiles are this card's big element)
-          <>
-            <div style={{ flex: 1, minWidth: 0 }}>
-              <div style={lbl}>Robot vacuum</div>
-              <div className="ellipsis" style={{ fontSize: 15, fontWeight: 600, color: wordColour, marginTop: 2 }}>{word}</div>
-            </div>
-            <div className="ellipsis" style={{ ...lbl, fontSize: 12, textAlign: 'right', flex: 'none', maxWidth: '50%' }}>
-              {meta.map((m) => m.t).join(' · ')}
-            </div>
-          </>
-        ) : (
-          <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ fontSize: 20, fontWeight: 600, color: wordColour, lineHeight: 1.15 }}>{word}</div>
-            <div className="ellipsis" style={{ ...lbl, marginTop: 2 }}>
-              {meta.map((m) => m.t).join(' · ')}
-            </div>
-          </div>
-        )}
-      </div>
+      {/* Same header as the car and AC cards: label, state, battery/dock */}
+      <CardHead label="Robot vacuum" state={word} stateColour={wordColour} meta={meta.map((m) => m.t).join(' · ')} big={!wall} />
 
       {alerts.map((a) => (
         <Strip key={a.text} level={a.level}>

@@ -19,6 +19,7 @@ export function BarChart({
   bars,
   hi,
   lo,
+  mid,
   side = 'left',
   labelWidth,
   labelGap = 6,
@@ -29,6 +30,8 @@ export function BarChart({
   bars: Bar[];
   hi: string;
   lo: string;
+  /** Optional value halfway between lo and hi, drawn at its true height. */
+  mid?: string;
   side?: 'left' | 'right';
   labelWidth: number;
   labelGap?: number;
@@ -49,9 +52,13 @@ export function BarChart({
         whiteSpace: 'nowrap',
         textAlign: side === 'left' ? 'left' : 'right',
         paddingBottom: 20,
+        position: 'relative',
       }}
     >
       <span>{hi}</span>
+      {mid !== undefined && (
+        <span style={{ position: 'absolute', left: 0, right: 0, bottom: `calc(20px + (100% - 20px) * ${minFrac + 0.5 * (1 - minFrac)})`, transform: 'translateY(50%)' }}>{mid}</span>
+      )}
       <span>{lo}</span>
     </div>
   );
