@@ -32,7 +32,7 @@ export const SCENE_OF: Record<string, SceneGroup> = {
   'lightning-rainy': 'storm',
 };
 
-/** Top of the phone header = the "HA Dash phone" theme's status-bar colour. */
+/** The "HA Dash phone" theme's background; the phone now paints the status-bar strip in the scene's sky instead. */
 export const SCENE_TOP = '#101814';
 
 /** Sky colour per scene: [day, night]. Day skies keep white text at 6:1 or better. */

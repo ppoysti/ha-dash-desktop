@@ -3,7 +3,8 @@
  * the indoor rooms, and every AC control on one card. The AC controls dim while it's off;
  * picking a mode turns it on.
  */
-import { mdiAirConditioner, mdiBedKingOutline, mdiFan, mdiFire, mdiMinus, mdiPlus, mdiPower, mdiSnowflake, mdiTelevision, mdiThermostatAuto, mdiWaterPercent } from '@mdi/js';
+import type { ReactNode } from 'react';
+import { mdiArrowDown, mdiArrowUp, mdiCalendarArrowRight, mdiThermometerLines, mdiWeatherWindy, mdiAirConditioner, mdiBedKingOutline, mdiFan, mdiFire, mdiMinus, mdiPlus, mdiPower, mdiSnowflake, mdiTelevision, mdiThermostatAuto, mdiWaterPercent } from '@mdi/js';
 import { Icon } from '../ui';
 import { c, tempColour } from '../tokens';
 import { E } from '../entities';
@@ -66,19 +67,31 @@ function Outdoor() {
         {cond && <Icon path={conditionIcon(cond, new Date(), isNight(new Date()))} size={44} color={c.forecastIcon} />}
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 8 }}>
-        {[
-          ['Feels like', feels === undefined ? '–' : `${fmtTemp(feels)}°`, feels === undefined ? c.text : tempColour(feels)],
-          ['Wind', wind === undefined ? '–' : `${gust !== undefined ? `${wind}/${gust}` : wind} m/s`, c.text],
-          ['Tomorrow', tomorrow ? `${tomorrow.templow !== undefined ? `${fmtTemp(tomorrow.templow)}…` : ''}${fmtTemp(tomorrow.temperature)}°` : '–', c.text],
-        ].map(([k, v, col]) => (
-          <div key={k} style={{ background: c.area, borderRadius: P.surface, padding: '8px 10px', minWidth: 0 }}>
-            <div style={{ ...lbl, fontSize: 12 }}>{k}</div>
-            <div className="ellipsis" style={{ fontSize: 15, fontWeight: 600, color: col, marginTop: 2, ...num, letterSpacing: 0 }}>
-              {v}
-            </div>
-          </div>
-        ))}
+      <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1.1fr) minmax(0, 0.95fr) minmax(0, 1.25fr)', gap: 8 }}>
+        <Chip icon={mdiThermometerLines} label="Feels like">
+          <span style={{ color: feels === undefined ? c.text : tempColour(feels) }}>{feels === undefined ? '–' : `${fmtTemp(feels)}°`}</span>
+        </Chip>
+        <Chip icon={mdiWeatherWindy} label="Wind">
+          {wind === undefined ? '–' : `${gust !== undefined ? `${wind}/${gust}` : wind} m/s`}
+        </Chip>
+        <Chip icon={mdiCalendarArrowRight} label="Tomorrow">
+          {tomorrow ? (
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+              <span style={{ display: 'inline-flex', alignItems: 'center' }} aria-label={`High ${fmtTemp(tomorrow.temperature)}°`}>
+                <Icon path={mdiArrowUp} size={13} color={c.label} />
+                <span style={{ color: tempColour(tomorrow.temperature) }}>{fmtTemp(tomorrow.temperature)}°</span>
+              </span>
+              {tomorrow.templow !== undefined && (
+                <span style={{ display: 'inline-flex', alignItems: 'center' }} aria-label={`Low ${fmtTemp(tomorrow.templow)}°`}>
+                  <Icon path={mdiArrowDown} size={13} color={c.label} />
+                  <span style={{ color: tempColour(tomorrow.templow) }}>{fmtTemp(tomorrow.templow)}°</span>
+                </span>
+              )}
+            </span>
+          ) : (
+            '–'
+          )}
+        </Chip>
       </div>
 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, minmax(0, 1fr))', gap: 6 }}>
@@ -96,6 +109,21 @@ function Outdoor() {
         })}
       </div>
     </PCard>
+  );
+}
+
+/** Small grey chip under the outdoor reading: icon + label, value below. */
+function Chip({ icon, label, children }: { icon: string; label: string; children: ReactNode }) {
+  return (
+    <div style={{ background: c.area, borderRadius: P.surface, padding: '8px 8px 8px 9px', minWidth: 0 }}>
+      <div style={{ ...lbl, fontSize: 12, display: 'flex', alignItems: 'center', gap: 4 }}>
+        <Icon path={icon} size={14} />
+        <span className="ellipsis">{label}</span>
+      </div>
+      <div className="ellipsis" style={{ fontSize: 15, fontWeight: 600, color: c.text, marginTop: 3, ...num, letterSpacing: 0 }}>
+        {children}
+      </div>
+    </div>
   );
 }
 

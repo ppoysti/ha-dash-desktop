@@ -16,7 +16,8 @@ import { useNumber } from '../hass';
 import { CONDITION, conditionIcon, fmtTemp } from '../sections/Weather';
 import { usePriceNow } from '../sections/Price';
 import { useStatusSummary } from '../sections/Maintenance';
-import { phoneStrip, SCENE_TOP, useScene, type SceneGroup } from '../scene';
+import { useEffect, useRef, useState } from 'react';
+import { phoneStrip, useScene, type SceneGroup } from '../scene';
 import { num, P } from './ui';
 
 /** Height of the picture strip at the bottom of the header. */
@@ -31,7 +32,37 @@ function iconColour(g: SceneGroup, day: boolean) {
 }
 
 const glass = 'rgba(11,13,12,.6)';
-const pill = { height: 36, borderRadius: 18, padding: '0 10px', display: 'flex', alignItems: 'center', gap: 4, fontSize: 15, fontWeight: 600, flex: 'none', ...num } as const;
+/** Every pill is the same width whatever it holds (room for "125 c" / "12°" / "12"). */
+const PILL_W = 74;
+const pill = { width: PILL_W, height: 36, borderRadius: 18, padding: '0 6px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 4, fontSize: 15, fontWeight: 600, flex: 'none', whiteSpace: 'nowrap', ...num } as const;
+
+/**
+ * HA (with its header hidden) starts the card just below the iPhone status bar, and the strip above
+ * shows the theme's background. To make the picture's sky continue up behind the clock/battery, a
+ * fixed bar the height of the status bar is painted in the sky colour — only when the header really
+ * sits right under that strip, and only if `position: fixed` lands at the top of the screen.
+ */
+function useStatusFill(header: React.RefObject<HTMLElement>, fill: React.RefObject<HTMLElement>) {
+  const [show, setShow] = useState(false);
+  useEffect(() => {
+    const check = () => {
+      const h = header.current?.getBoundingClientRect().top ?? 0;
+      const f = fill.current;
+      if (!f) return;
+      const inset = f.offsetHeight; // = env(safe-area-inset-top)
+      const fixedAtTop = Math.abs(f.getBoundingClientRect().top) < 1;
+      setShow(inset > 0 && fixedAtTop && h > 0 && Math.abs(h - inset) <= 4);
+    };
+    check();
+    const t = setInterval(check, 1000);
+    window.addEventListener('resize', check);
+    return () => {
+      clearInterval(t);
+      window.removeEventListener('resize', check);
+    };
+  }, [header, fill]);
+  return show;
+}
 
 export function PhoneHeader({ atTop, onClimate, onStatus }: { atTop: boolean; onClimate: () => void; onStatus: () => void }) {
   const outdoor = useNumber(E.outdoorTemp);
@@ -42,16 +73,25 @@ export function PhoneHeader({ atTop, onClimate, onStatus }: { atTop: boolean; on
   const level = st.m.overall;
   const statusBg = level === 'alert' ? c.redTint : level === 'warn' ? c.amberTint : glass;
   const word = CONDITION[scene.cond]?.[0] ?? 'Outdoor';
+  const headerRef = useRef<HTMLElement>(null);
+  const fillRef = useRef<HTMLDivElement>(null);
+  const fill = useStatusFill(headerRef, fillRef);
 
   return (
+    <>
+    <div
+      ref={fillRef}
+      aria-hidden="true"
+      style={{ position: 'fixed', top: 0, left: 0, right: 0, height: 'env(safe-area-inset-top)', background: scene.sky, zIndex: 2, pointerEvents: 'none', opacity: fill ? 1 : 0, transition: 'background-color 600ms ease-out' }}
+    />
     <header
+      ref={headerRef}
       style={{
         position: 'relative',
         flex: 'none',
         overflow: 'hidden',
-        // Under the status bar: fade from the theme's strip colour into the scene's sky
-        background: atTop ? `linear-gradient(${SCENE_TOP} 0px, ${scene.sky} calc(env(safe-area-inset-top) + 4px))` : scene.sky,
-        borderRadius: `0 0 ${P.card + 6}px ${P.card + 6}px`,
+        // One flat sky (the status-bar strip above is filled with the same colour, see useStatusFill)
+        background: scene.sky,
         paddingTop: atTop ? 'max(12px, calc(env(safe-area-inset-top) + 4px))' : 12,
         paddingBottom: STRIP + 2,
         paddingLeft: P.page,
@@ -91,5 +131,6 @@ export function PhoneHeader({ atTop, onClimate, onStatus }: { atTop: boolean; on
         </button>
       </div>
     </header>
+    </>
   );
 }

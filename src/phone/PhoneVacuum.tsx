@@ -37,7 +37,8 @@ export function PhoneVacuum() {
   const { rooms, toggle, n, state, alerts, idle, roomKind, meta, word, wordColour, hint, mode, setMode, actions } = v;
 
   return (
-    <PCard>
+    // Fills the tab: the room tiles take whatever height is left
+    <PCard style={{ flex: '1 0 auto' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
         <Badge>
           <Icon path={mdiRobotVacuum} size={20} color={state === 'ready' ? c.icon : wordColour} />
@@ -57,7 +58,7 @@ export function PhoneVacuum() {
       ))}
 
       <div style={lbl}>{hint}</div>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 8 }}>
+      <div style={{ flex: '1 0 auto', display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gridAutoRows: 'minmax(84px, 1fr)', gap: 8 }}>
         {rooms.map((r) => {
           const { kind, sub } = roomKind(r);
           const l = tileLook(kind, identity[r.color]);
@@ -69,7 +70,8 @@ export function PhoneVacuum() {
               aria-pressed={idle ? kind === 'picked' : undefined}
               aria-label={r.name}
               style={{
-                height: 84,
+                height: '100%',
+                minHeight: 84,
                 borderRadius: P.tile,
                 background: c.area,
                 opacity: l.op,
