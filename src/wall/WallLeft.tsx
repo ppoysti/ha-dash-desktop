@@ -96,7 +96,7 @@ export function Hero({ offlineSince, onStatus }: { offlineSince?: number; onStat
             height: 32,
             borderRadius: 10,
             padding: '0 12px 0 9px',
-            background: ok ? 'rgba(9,19,15,.55)' : alpha(statusColour, 22),
+            background: ok ? 'rgba(11,17,15,.55)' : alpha(statusColour, 22),
             color: ok ? '#dbe2dc' : statusColour,
             display: 'flex',
             alignItems: 'center',
