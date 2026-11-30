@@ -1,7 +1,7 @@
 /**
  * Phone header, the same on every tab: a weather scene (src/scene.ts — weather group, day/night from
  * sunrise/sunset, snowy ground below 0 °C) that runs up behind the iPhone status bar. HA's own header
- * is hidden by Kiosk Mode on phones; the "HA Dash phone" theme paints the status-bar strip (#0b110f with the muted-forest palette),
+ * is hidden by Kiosk Mode on phones; the "HA Dash phone" theme paints the status-bar strip (#09130f with the Forest palette),
  * so the sky fades from that colour at the top. Text sits on plain sky; the picture is only in the
  * 32 px horizon strip at the bottom.
  *
@@ -31,7 +31,7 @@ function iconColour(g: SceneGroup, day: boolean) {
   return c.forecastIcon;
 }
 
-const glass = 'rgba(11,17,15,.6)';
+const glass = 'rgba(9,19,15,.6)';
 /** Every pill is the same width whatever it holds (room for "125 c" / "12°" / "12"). */
 const PILL_W = 74;
 const pill = { width: PILL_W, height: 36, borderRadius: 11, padding: '0 6px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 4, fontSize: 15, fontWeight: 600, flex: 'none', whiteSpace: 'nowrap', ...num } as const;
