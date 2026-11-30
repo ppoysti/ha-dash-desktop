@@ -1,3 +1,7 @@
+/**
+ * Climate tab (right panel default): the kitchen AC card and the indoor room rows,
+ * plus the AC settings sub-view. Option lists below map HA's values to the labels shown.
+ */
 import {
   mdiAirConditioner,
   mdiArrowOscillating,
@@ -51,6 +55,7 @@ const PRESETS: [string, string][] = [
 ];
 const label = (list: [string, string][], v: string | undefined) => list.find(([k]) => k === v)?.[1] ?? v ?? '';
 
+/** AC state plus the meta lines for its header (mode, fan, swing, preset — or just "Off"). */
 function useAc() {
   const e = useEntity(E.ac);
   const on = !!e && e.state !== 'off' && e.state !== 'unavailable';
@@ -144,6 +149,7 @@ export function ClimateMain({ onMore }: { onMore: () => void }) {
   );
 }
 
+/** One room: name, temperature and humidity on the left, 12 h temperature chart on the right. */
 function RoomRow({ name, icon, temp, humidity }: { name: string; icon: string; temp: string; humidity: string }) {
   const t = useNumber(temp);
   const h = useNumber(humidity);

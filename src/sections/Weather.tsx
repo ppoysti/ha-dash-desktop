@@ -1,3 +1,7 @@
+/**
+ * Weather card (left column): outdoor temperature from the patio probe, conditions and wind from
+ * the weather entity, a 12 h temperature chart and the next 5 hours of forecast.
+ */
 import * as mdi from '@mdi/js';
 import { Area, Card, Icon } from '../ui';
 import { BarChart, hourLabel } from '../ui/BarChart';
@@ -25,6 +29,7 @@ const CONDITION: Record<string, [string, string, string?]> = {
   exceptional: ['Warning', mdi.mdiAlertCircleOutline],
 };
 
+/** Night icons between 19 and 07 (simple on purpose; no sunrise/sunset lookup). */
 const isNight = (d: Date) => d.getHours() < 7 || d.getHours() >= 19;
 function conditionIcon(cond: string, when: Date) {
   const [, day, night] = CONDITION[cond] ?? ['', mdi.mdiWeatherCloudy];
@@ -61,7 +66,7 @@ export function Weather({ style }: { style?: React.CSSProperties }) {
   if (history && history.length) {
     let lo = Math.floor(Math.min(...history.map((p) => p.v)));
     let hi = Math.ceil(Math.max(...history.map((p) => p.v)));
-    if (hi === lo) hi = lo + 1;
+    if (hi === lo) hi = lo + 1; // scale snaps to whole degrees, at least 1° span
     const bars = history.map((p, i) => {
       const last = i === history.length - 1;
       return { frac: (p.v - lo) / (hi - lo), colour: tempColour(p.v), now: last, label: hourLabel(p.t, last, history.length - 1 - i) };
@@ -82,6 +87,7 @@ export function Weather({ style }: { style?: React.CSSProperties }) {
 
   // Next 5 hours (crosses midnight)
   const nextHour = Math.ceil(Date.now() / 3600_000) * 3600_000;
+  // (1 min slack so a forecast stamped just before the hour still counts)
   const hours = (forecast ?? []).filter((f) => Date.parse(f.datetime) >= nextHour - 60_000).slice(0, 5);
 
   return (

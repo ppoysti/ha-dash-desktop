@@ -1,3 +1,8 @@
+/**
+ * Maintenance (wrench in the right panel): one place for the house's health — backup, offline
+ * devices, the leak sensor, batteries, upkeep and available updates. useMaintenance() also feeds
+ * the wrench dot. Rules: decisions log → Alert system and Sections → Maintenance.
+ */
 import { useState, type ReactNode } from 'react';
 import { mdiBatteryHigh, mdiChevronDown, mdiChevronUp, mdiLanDisconnect, mdiShieldCheckOutline, mdiUpdate, mdiWrenchOutline } from '@mdi/js';
 import { Area, Icon } from '../ui';
@@ -111,6 +116,7 @@ export function useMaintenance() {
 /* ---------- view ---------- */
 
 function Ring({ pct, colour, aria }: { pct: number; colour: string; aria: string }) {
+  // The circle's circumference is 2π·16 ≈ 100.5, so the dash length is the percentage (×1.005)
   const dash = `${(Math.max(0, Math.min(100, pct)) * 1.005).toFixed(1)} 101`;
   return (
     <svg width={40} height={40} viewBox="0 0 40 40" role="img" aria-label={aria} style={{ flex: 'none', transform: 'rotate(-90deg)' }}>

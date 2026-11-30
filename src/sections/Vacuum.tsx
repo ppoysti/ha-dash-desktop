@@ -1,3 +1,8 @@
+/**
+ * Vacuum tab (right panel): status, a floor plan to pick rooms on, the cleaning mode and actions.
+ * A run started here goes through script.vacuum_clean_rooms; the HA automation vacuum_track_rooms
+ * records which rooms are done in input_text.vacuum_run ("order|done"), which this view reads.
+ */
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { mdiHomeImportOutline, mdiPause, mdiPlay, mdiRobotVacuum, mdiStop } from '@mdi/js';
 import { Area, Button, Icon, Strip } from '../ui';
@@ -90,7 +95,8 @@ export function Vacuum({ resetKey }: { resetKey: number }) {
     if (!idle) return;
     const on = !sel[a];
     setSel({ ...sel, [a]: on });
-    // Tap order = cleaning order: newly selected rooms go to the end
+    // Newly selected rooms go to the end. The order is passed on to HA, but the Qrevo S picks its
+    // own route anyway (seen 30 Nov), so this only decides the order of the list, not the cleaning.
     setOrder((o) => (on ? [...o.filter((x) => x !== a), a] : o));
   };
   const chosen = order.filter((a) => sel[a]);
@@ -107,6 +113,7 @@ export function Vacuum({ resetKey }: { resetKey: number }) {
   const vb = vacuum.viewBox.split(/[ ,]+/).map(Number);
   const { ref, scale } = useSvgScale(vb[2]);
 
+  /** How one room is drawn for the current state: fill colour, opacity, text colour and the line under its name. */
   const look = (r: VacuumRoomConfig) => {
     const col = identity[r.color];
     let fill = col;
@@ -153,7 +160,7 @@ export function Vacuum({ resetKey }: { resetKey: number }) {
         : state === 'returning'
           ? 'Returning to the dock'
           : run && run.order.length
-            ? `Room ${Math.min(run.done.length + 1, run.order.length)} of ${run.order.length}`
+            ? `Room ${Math.min(run.done.length + 1, run.order.length)} of ${run.order.length}` // counts finished rooms, not route order
             : 'Cleaning';
 
   const act = (name: string, icon: string, onClick: () => void, primary = false, span = false) => (

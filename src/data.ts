@@ -1,9 +1,15 @@
+/**
+ * Fetching data that isn't in `hass.states`: history, forecasts, Nord Pool prices.
+ * Everything goes through the logged-in user's own websocket connection (no tokens here).
+ */
 import { useEffect, useRef, useState } from 'react';
 import { useHass, type Hass } from './hass';
 
 /** Run `load` now and every `everyMs`; keeps the last good value. `deps` restart it. */
 export function usePolled<T>(load: (hass: Hass) => Promise<T>, everyMs: number, deps: unknown[] = []): T | undefined {
   const hass = useHass();
+  // `hass` is a new object on every state change; read the latest one through a ref so the
+  // timer isn't restarted (and the data re-fetched) every time any entity updates.
   const hassRef = useRef(hass);
   hassRef.current = hass;
   const [value, setValue] = useState<T>();
@@ -70,6 +76,8 @@ export function useHourlyHistory(entityId: string, hours = 12): { t: number; v: 
     [entityId, hours],
   );
   if (!hist) return undefined;
+  // Bucket the raw state changes into clock hours and average each bucket. An hour with no changes
+  // keeps the previous hour's value (a sensor that didn't change still had that value).
   const nowHour = Math.floor(Date.now() / HOUR) * HOUR;
   const out: { t: number; v: number }[] = [];
   let carry = NaN;
@@ -136,6 +144,7 @@ export function useHourlyPrices(configEntry: string, area = 'FI'): PricePoint[] 
       // previous CET date, so fetch yesterday too or "Now" is missing right after midnight.
       const days = await Promise.all([get(day(-1)), get(day(0)), get(day(1))]);
       const seen = new Set<string>();
+      // Days overlap at their edges; keep each hour once
       return days.flat().filter((p) => !seen.has(p.start) && (seen.add(p.start), true)).map((p) => ({ start: Date.parse(p.start), cents: toCents(p.price) }));
     },
     15 * 60_000,

@@ -1,3 +1,4 @@
+/** Dev page only (npm run dev): mounts the card with a mock `hass`. Not part of the bundle. */
 import '../card';
 import { createMockHass } from './mockHass';
 import type { Hass } from '../hass';

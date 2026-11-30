@@ -44,10 +44,12 @@ kiosk_mode:
 ## Layout of the code
 
 - `src/card.tsx` — the `ha-dash-card` custom element (shadow DOM, receives `hass`)
-- `src/App.tsx` — the screen grid
+- `src/App.tsx` — the screen grid, plus what spans sections (offline dimming, auto-return, tab dots, leak banner)
+- `src/hass.ts` — `hass` typing and hooks for reading entities and calling actions
+- `src/data.ts` — data that isn't in `hass.states`: history, forecasts, Nord Pool prices
 - `src/entities.ts` — device entity ids (nothing personal)
 - `src/config.ts` — personal settings schema + neutral defaults
 - `src/tokens.ts` — design tokens (colours, spacing, type)
 - `src/ui/` — shared building blocks (Card, Area, Header, Button, Segmented, Strip, Chip…)
-- `src/sections/` — one folder per dashboard section
+- `src/sections/` — one file per dashboard section (each starts with a short comment on what it shows)
 - `src/dev/` — dev harness and mock `hass` (not part of the build)

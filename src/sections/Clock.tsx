@@ -1,3 +1,7 @@
+/**
+ * Clock card (top left): date, 24 h clock and the people's home/away avatars.
+ * When the connection to HA is lost, the date line turns into "Offline · N min".
+ */
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { mdiCheck, mdiHomeExportOutline } from '@mdi/js';
 import { Card, Dot, Icon } from '../ui';
@@ -7,6 +11,7 @@ import { useEntity } from '../hass';
 
 const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
+/** Current time, re-rendered every `intervalMs`. */
 function useNow(intervalMs = 1000) {
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
@@ -114,6 +119,7 @@ export function Clock({ offlineSince }: { offlineSince?: number }) {
   );
 }
 
+/** Person avatar: profile picture with a ring in the person's colour; badge = home (check) / away (arrow). */
 function Avatar({ person }: { person: PersonConfig }) {
   const e = useEntity(person.entity);
   const home = e?.state === 'home';

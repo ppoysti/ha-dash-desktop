@@ -1,3 +1,7 @@
+/**
+ * Calendar (middle column): the next 7 days from the calendars in the card YAML.
+ * Layout rules: decisions log → Sections → Calendar.
+ */
 import { mdiFlagVariantOutline } from '@mdi/js';
 import { Card, Icon } from '../ui';
 import { c, identity, space } from '../tokens';
@@ -55,6 +59,7 @@ const addDays = (t: number, n: number) => {
   return d.getTime();
 };
 
+/** Events for all configured calendars over the next DAYS days, refreshed every 5 min. */
 function useEvents(cfg: DashConfig) {
   const ids = cfg.calendars.map((c) => c.entity);
   return usePolled(
@@ -75,6 +80,10 @@ function useEvents(cfg: DashConfig) {
   );
 }
 
+/**
+ * Turn the raw events into one entry per day: holidays first, then all-day events, then timed ones.
+ * An event shared by several people (same title and start) is shown once, with every person's avatar.
+ */
 function buildDays(cfg: DashConfig, data: Record<string, { events: RawEvent[] }> | undefined, hass: Hass): Day[] {
   const today = startOfDay(Date.now());
   const days: Day[] = Array.from({ length: DAYS }, (_, i) => ({ date: new Date(addDays(today, i)), holidays: [], events: [] }));
@@ -153,7 +162,7 @@ export function Calendar() {
                 ))}
                 {empty && <div style={{ display: 'flex', alignItems: 'center', flex: 1, fontSize: 14, color: c.icon }}>No events</div>}
                 {day.events.map((e) => (
-                  <EventRow key={`${e.title}-${e.start}-${e.allDay}`} e={e} past={isToday && !e.allDay && e.end <= now} />
+                  <EventRow key={`${e.title}-${e.start}-${e.allDay}`} e={e} past={isToday && !e.allDay && e.end <= now} /* today's finished events fade */ />
                 ))}
               </div>
             </div>

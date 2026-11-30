@@ -1,3 +1,8 @@
+/**
+ * Car tab (right panel): range, battery and charging, picture, Departure 1, lock and climate,
+ * plus the More, Departure 1 settings and PIN pad sub-views. Data and commands go through the
+ * kia_uvo integration; unlocking goes through script.unlock_car, which checks the PIN in HA.
+ */
 import { useEffect, useState } from 'react';
 import {
   mdiAlertCircleOutline,
@@ -134,6 +139,7 @@ const cmds = new Map<string, { status: CmdStatus; until: number }>();
 const listeners = new Set<() => void>();
 const notify = () => listeners.forEach((l) => l());
 
+/** Hook view of the command store: re-renders on changes and expires finished commands after COOLDOWN. */
 export function useCarCommand() {
   const [, force] = useState(0);
   useEffect(() => {

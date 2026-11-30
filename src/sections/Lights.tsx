@@ -1,3 +1,7 @@
+/**
+ * Lights section (bottom): Home tab with a tile per room, a tab per room with a tile per light,
+ * and the brightness detail view. Rooms, names and icons come from the card YAML (`lights:`).
+ */
 import { useEffect, useRef, useState } from 'react';
 import { mdiChevronLeft, mdiChevronRight, mdiHomeOutline, mdiLightbulbGroupOutline, mdiLightbulbOutline, mdiPower, mdiPowerPlugOutline } from '@mdi/js';
 import { Card, Dot, HaIcon, Icon } from '../ui';
@@ -17,6 +21,10 @@ interface Light {
   pct: number | null;
 }
 
+/**
+ * Read one configured light. A light counts as dimmable unless it only supports "onoff";
+ * switches (e.g. a grow light on a plug) are always on/off-only.
+ */
 function toLight(hass: Hass, cfg: string | LightConfig): Light {
   const lc = typeof cfg === 'string' ? { entity: cfg } : cfg;
   const e = hass.states[lc.entity];
@@ -39,6 +47,7 @@ function setPower(hass: Hass, ids: string[], on: boolean) {
   const others = ids.filter((i) => !i.startsWith('light.'));
   const svc = on ? 'turn_on' : 'turn_off';
   if (lights.length) hass.callService('light', svc, { transition: TRANSITION }, { entity_id: lights });
+  // Switches and other on/off entities have no transition: homeassistant.turn_on/off handles any domain
   if (others.length) hass.callService('homeassistant', svc, {}, { entity_id: others });
 }
 

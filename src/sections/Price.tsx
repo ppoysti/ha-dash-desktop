@@ -1,3 +1,7 @@
+/**
+ * Electricity price card (left column): Nord Pool spot price turned into the consumer price
+ * (see toCents in data.ts), the current hour and the next 12 h.
+ */
 import { mdiLightningBoltOutline } from '@mdi/js';
 import { Area, Card, Icon } from '../ui';
 import { BarChart, hourLabel } from '../ui/BarChart';
@@ -57,7 +61,7 @@ export function Price({ style }: { style?: React.CSSProperties }) {
         </div>
         <BarChart
           bars={slots.map((s, i) => ({
-            frac: s.cents === undefined ? -1 : (s.cents - lo) / Math.max(hi - lo, 1),
+            frac: s.cents === undefined ? -1 /* -1 = no price yet: empty slot */ : (s.cents - lo) / Math.max(hi - lo, 1),
             colour: s.cents === undefined ? 'transparent' : priceColour(s.cents),
             now: i === 0,
             label: hourLabel(s.t, i === 0, i),

@@ -1,3 +1,7 @@
+/**
+ * Typing for Home Assistant's `hass` object and small hooks for reading entities and calling actions.
+ * HassContext is filled by the custom element in card.tsx (or by the mock in dev).
+ */
 import { createContext, useContext } from 'react';
 
 /** The parts of Home Assistant's frontend `hass` object the dashboard uses. */

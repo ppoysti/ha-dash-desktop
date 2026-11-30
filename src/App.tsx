@@ -1,3 +1,7 @@
+/**
+ * The whole screen: lays out the sections, and owns the things that span sections —
+ * offline dimming, the 2-min auto-return, tab dots and the leak banner.
+ */
 import { useEffect, useRef, useState } from 'react';
 import { mdiChevronRight } from '@mdi/js';
 import { c, paletteVars, size, space } from './tokens';
@@ -72,13 +76,14 @@ export function App() {
   const { resetKey, poke } = useAutoReturn();
   const dots = useTabDots();
   const leak = hass.states[E.leak];
+  // Bumped by the leak banner's More button; RightPanel opens Maintenance whenever it changes
   const [openMaintKey, setOpenMaintKey] = useState(0);
   const dim = { opacity: offlineSince ? 0.45 : 1, transition: 'opacity 150ms ease-out' };
 
   return (
     <div
       className="screen"
-      onPointerDown={poke}
+      onPointerDown={poke} // any touch restarts the 2-min idle timer
       style={{
         position: 'relative',
         height: '100%',

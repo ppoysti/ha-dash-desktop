@@ -1,3 +1,4 @@
+/** The bar chart used by weather, price and the Climate rows. */
 import { alpha, c } from '../tokens';
 
 export interface Bar {

@@ -1,3 +1,7 @@
+/**
+ * Entry point of the bundle (dist/ha-dash.js): registers the <ha-dash-card> custom element that
+ * Home Assistant puts on the dashboard, and mounts the React app inside its shadow DOM.
+ */
 import { createRoot, type Root } from 'react-dom/client';
 import { App } from './App';
 import { HassContext, type Hass } from './hass';

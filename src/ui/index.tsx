@@ -1,3 +1,7 @@
+/**
+ * Shared building blocks, so every section uses the same card, area, button, chip and strip
+ * (decisions log → Design system). Sizes and colours come from tokens.ts.
+ */
 import type { CSSProperties, ReactNode } from 'react';
 import { c, radius, size, space, type, levelColour, levelTint, type Level } from '../tokens';
 
