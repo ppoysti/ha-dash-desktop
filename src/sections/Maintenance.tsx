@@ -50,7 +50,8 @@ function offlineDevices(hass: Hass, ignore: string[]) {
     const since = states.map((s) => s.last_changed).sort()[0];
     const d = hass.devices?.[dev];
     const names = [d?.name_by_user, d?.name].filter(Boolean).map((n) => String(n).toLowerCase());
-    if (names.some((n) => ig.includes(n)) || ids.some((i) => ig.includes(i))) continue; // ignored in the card YAML
+    const platforms = ids.map((i) => hass.entities?.[i]?.platform).filter(Boolean).map((p) => `integration:${p}`);
+    if (names.some((n) => ig.includes(n)) || ids.some((i) => ig.includes(i)) || platforms.some((p) => ig.includes(p))) continue; // ignored in the card YAML
     out.push({ name: d?.name_by_user || d?.name || 'Device', sub: `${d?.model ?? 'Device'} · last seen ${ago(since)}` });
   }
   return out;

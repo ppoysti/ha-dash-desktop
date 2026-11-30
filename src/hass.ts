@@ -22,7 +22,7 @@ export interface Hass {
   user?: { name: string; is_admin: boolean };
   config?: { version: string };
   /** Frontend entity registry (display entries). */
-  entities?: Record<string, { entity_id: string; device_id?: string | null; entity_category?: string | null; hidden?: boolean }>;
+  entities?: Record<string, { entity_id: string; device_id?: string | null; entity_category?: string | null; hidden?: boolean; platform?: string }>;
   /** Frontend device registry. */
   devices?: Record<string, { id: string; name?: string | null; name_by_user?: string | null; model?: string | null }>;
 }

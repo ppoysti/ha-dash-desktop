@@ -17,7 +17,7 @@ import { createContext, useContext } from 'react';
  *   fallback_light: light.hallway   # "All lights off" when already off → this at 50 %
  *   nordpool: { entry: <Nord Pool config entry id>, area: FI }
  *   car_image: /local/ha-dash/car.png   # optional picture for the car tab
- *   ignore_offline: [Standing Fan]      # devices never reported as offline (name or any entity id)
+ *   ignore_offline: [Standing Fan, integration:jellyfin]   # never reported offline (device name, entity id or integration:<domain>)
  *   colors:                       # optional; any key from `palette` in src/tokens.ts
  *     green: "#5BD69A"
  *     warm: "#FFB36B"
@@ -85,7 +85,8 @@ export interface DashConfig {
   nordpool: { entry: string; area: string };
   /**
    * Devices Maintenance should never report as offline (e.g. a fan unplugged for the winter).
-   * Each item is a device name as shown in HA, or any entity id of that device.
+   * Each item is a device name as shown in HA, any entity id of that device, or `integration:<domain>`
+   * for every device of an integration (e.g. `integration:jellyfin`, whose client devices come and go).
    */
   ignore_offline: string[];
   /** Picture for the car tab (e.g. /local/ha-dash/car.png); a car icon is shown without it. */
