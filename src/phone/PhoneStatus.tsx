@@ -21,8 +21,8 @@ function StatusCard() {
   return (
     <PCard>
       <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-        <Badge bg={level ? alpha(st.statusColour, 14) : c.area}>
-          <Icon path={mdiWrenchOutline} size={20} color={st.statusColour} />
+        <Badge size={44} bg={level ? alpha(st.statusColour, 14) : c.area}>
+          <Icon path={mdiWrenchOutline} size={22} color={st.statusColour} />
         </Badge>
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{ fontSize: 20, fontWeight: 600, color: st.statusColour, lineHeight: 1.15 }}>{st.statusWord}</div>

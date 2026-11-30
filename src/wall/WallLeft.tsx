@@ -94,7 +94,7 @@ export function Hero({ offlineSince, onStatus }: { offlineSince?: number; onStat
           aria-label={`System status: ${statusWord}`}
           style={{
             height: 32,
-            borderRadius: 16,
+            borderRadius: 10,
             padding: '0 12px 0 9px',
             background: ok ? 'rgba(11,13,12,.55)' : alpha(statusColour, 22),
             color: ok ? '#dbe2dc' : statusColour,
