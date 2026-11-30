@@ -33,17 +33,17 @@ export const SCENE_OF: Record<string, SceneGroup> = {
 };
 
 /** The "HA Dash phone" theme's background; the phone now paints the status-bar strip in the scene's sky instead. */
-export const SCENE_TOP = '#09130f'; // = the Forest canvas; the HA Dash phone theme should use the same
+export const SCENE_TOP = '#08110c'; // = the Green canvas; the HA Dash phone theme should use the same
 
 /** Sky colour per scene: [day, night]. Day skies keep white text at 6:1 or better. */
 export const SKY: Record<SceneGroup, [string, string]> = {
-  clear: ['#37645c', '#0f241b'],
-  partly: ['#3d625a', '#11241d'],
-  cloudy: ['#47615c', '#13231d'],
-  fog: ['#506761', '#182721'],
-  rain: ['#405b55', '#0e1f19'],
-  snow: ['#4b655f', '#13251e'],
-  storm: ['#344944', '#0b1813'],
+  clear: ['#36665a', '#0e2418'],
+  partly: ['#3c6458', '#10231a'],
+  cloudy: ['#47625a', '#13221b'],
+  fog: ['#50675f', '#17261e'],
+  rain: ['#405c53', '#0e1f17'],
+  snow: ['#4b665d', '#13241b'],
+  storm: ['#344a42', '#0b1711'],
 };
 
 const hex = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
@@ -64,9 +64,9 @@ function cloud(sky: string, x: number, y: number, w: number, fill: string, op: n
 
 /** Hills, trees and the front ground (snowy when cold). */
 function ground(W: number, H: number, y0: number, day: boolean, cold: boolean, phone: boolean) {
-  const far = day ? '#51705e' : '#1c3128';
-  const tree = day ? '#2d443e' : '#0c1813';
-  const front = cold ? (day ? '#e4ede7' : '#a8b8ae') : day ? '#5f8563' : '#21382c';
+  const far = day ? '#4b7655' : '#183524';
+  const tree = day ? '#28493a' : '#0a1a10';
+  const front = cold ? (day ? '#e3eee4' : '#a6b9aa') : day ? '#5c8c58' : '#1c3d26';
   let s = `<path d="M0 ${y0 + 10} C ${W * 0.2} ${y0 - 6}, ${W * 0.38} ${y0 + 8}, ${W * 0.55} ${y0 + 2} S ${W * 0.85} ${y0 - 6}, ${W} ${y0 + 6} L${W} ${H} L0 ${H}Z" fill="${far}"/>`;
   const sc = phone ? 0.55 : 1;
   const trees: [number, number][] = [

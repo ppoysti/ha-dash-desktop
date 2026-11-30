@@ -55,7 +55,7 @@ kiosk_mode:
 - `src/data.ts` — data that isn't in `hass.states`: history, forecasts, Nord Pool prices (polled, cached)
 - `src/entities.ts` — device entity ids (nothing personal)
 - `src/config.ts` — personal settings schema + neutral defaults
-- `src/tokens.ts` — design tokens (palette incl. the Forest phone/wall palette, spacing, type)
+- `src/tokens.ts` — design tokens (palette incl. the Green phone/wall palette, spacing, type)
 - `src/ui/` — older shared pieces still in use (Icon, HaIcon, Card, Area, Button, Strip, Chip, Dot) and the bar chart
 - `src/editor/` — the settings form HA shows under "Edit card" (schema, labels, YAML ⇄ form conversion)
 - `src/dev/` — dev harness and mock `hass` (not part of the build)
