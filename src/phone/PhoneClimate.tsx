@@ -52,7 +52,8 @@ function Outdoor() {
 
   return (
     <PCard>
-      <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12 }}>
+      {/* Two columns of equal height: the icon lines up with "Outdoor" at the top, the condition with the temperature at the bottom */}
+      <div style={{ display: 'flex', alignItems: 'stretch', justifyContent: 'space-between', gap: 12 }}>
         <div style={{ minWidth: 0 }}>
           <div style={lbl}>Outdoor</div>
           <div style={{ marginTop: 2, fontSize: 40, fontWeight: 600, lineHeight: 1.05, color: tempColour(outdoor), ...num, letterSpacing: -1.2 }}>
@@ -62,11 +63,10 @@ function Outdoor() {
             </span>
           </div>
         </div>
-        {/* The condition sits under its icon */}
         {cond && (
-          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, minWidth: 0, maxWidth: '50%' }}>
-            <Icon path={conditionIcon(cond, new Date(), isNight(new Date()))} size={44} color={c.forecastIcon} />
-            <div className="ellipsis" style={{ fontSize: 15, fontWeight: 500, maxWidth: '100%' }}>
+          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', minWidth: 0, maxWidth: '50%' }}>
+            <Icon path={conditionIcon(cond, new Date(), isNight(new Date()))} size={32} color={c.forecastIcon} />
+            <div className="ellipsis" style={{ fontSize: 15, fontWeight: 500, maxWidth: '100%', paddingBottom: 3 }}>
               {CONDITION[cond]?.[0] ?? ''}
             </div>
           </div>

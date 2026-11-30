@@ -3,7 +3,7 @@
  * picture, the outdoor card, and the Indoor and Electricity tiles. The electricity chart and the
  * system status open as sheets over the column (see Wall.tsx).
  */
-import { mdiChevronRight, mdiLightningBolt, mdiWrenchOutline, mdiThermometer, mdiWaterOutline } from '@mdi/js';
+import { mdiArrowDown, mdiArrowUp, mdiChevronRight, mdiLightningBolt, mdiWrenchOutline, mdiThermometer, mdiWaterOutline } from '@mdi/js';
 import { Dot, Icon } from '../ui';
 import { alpha, c, tempColour } from '../tokens';
 import { E } from '../entities';
@@ -220,9 +220,17 @@ export function Outdoor() {
             {wind !== undefined && `Wind ${gust !== undefined ? `${wind}/${gust}` : wind} m/s`}
           </div>
           {tomorrow && (
-            <div className="ellipsis">
-              Tomorrow {tomorrow.templow !== undefined && <>{t(tomorrow.templow)} / </>}
+            // High / low with ↑ ↓ like the phone
+            <div className="ellipsis" style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 3 }}>
+              Tomorrow
+              <Icon path={mdiArrowUp} size={12} color={c.label} style={{ marginLeft: 3 }} />
               {t(tomorrow.temperature)}
+              {tomorrow.templow !== undefined && (
+                <>
+                  <Icon path={mdiArrowDown} size={12} color={c.label} style={{ marginLeft: 3 }} />
+                  {t(tomorrow.templow)}
+                </>
+              )}
             </div>
           )}
         </div>

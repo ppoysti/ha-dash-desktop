@@ -188,7 +188,7 @@ export function Calendar() {
               </div>
               <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 6, justifyContent: 'center' }}>
                 {day.holidays.map((h) => (
-                  <div key={h} style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 14, color: c.lightBlue }}>
+                  <div key={h} style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 14, color: c.lightBlue }} /* text lines up with event titles */>
                     <Icon path={mdiFlagVariantOutline} size={14} color={c.lightBlue} />
                     <span className="ellipsis">{h}</span>
                   </div>
@@ -208,10 +208,11 @@ export function Calendar() {
 
 function EventRow({ e, past }: { e: DayEvent; past: boolean }) {
   return (
-    <div style={{ opacity: past ? 0.35 : 1, display: 'flex', alignItems: 'center', gap: 10, fontSize: 14, minHeight: 20, transition: 'opacity 150ms ease-out' }}>
-      <span title={e.who.map((w) => w.name).join(', ')} style={{ width: 14, flex: 'none', display: 'flex', justifyContent: 'flex-end' }}>
+    <div style={{ opacity: past ? 0.35 : 1, display: 'flex', alignItems: 'center', gap: 8, fontSize: 14, minHeight: 20, transition: 'opacity 150ms ease-out' }}>
+      {/* One thin strip per person in their colour (shared events: side by side); slimmer than the old dots */}
+      <span title={e.who.map((w) => w.name).join(', ')} style={{ minWidth: 10, flex: 'none', display: 'flex', gap: 2 }}>
         {e.who.slice(0, 3).map((w) => (
-          <span key={w.name} style={{ width: 10, height: 10, borderRadius: '50%', flex: 'none', border: `2px solid ${c.card}`, boxSizing: 'content-box', marginLeft: -5, background: w.colour }} />
+          <span key={w.name} style={{ width: 3, height: 16, borderRadius: 2, flex: 'none', background: w.colour }} />
         ))}
       </span>
       <span className="ellipsis" style={{ flex: 1, minWidth: 0, color: c.text }}>

@@ -109,8 +109,9 @@ export function PhoneVacuum({ wall = false, resetKey = 0, style }: { wall?: bool
           <PBtn on={mode === 'vac_and_mop'} pressed={mode === 'vac_and_mop'} onClick={() => setMode(mode === 'vac_and_mop' ? 'vacuum' : 'vac_and_mop')} label="Mop as well">
             Mop
           </PBtn>
-          <PBtn accent disabled={!n} onClick={actions.clean} style={{ gridColumn: 'span 3', gap: 3 }}>
-            <Icon path={mdiPlay} size={18} color={!n ? c.disabled : c.onSelected} />
+          {/* Same grey as the buttons around it; the play icon marks it as the action (like the car buttons) */}
+          <PBtn disabled={!n} onClick={actions.clean} style={{ gridColumn: 'span 3', gap: 3, fontWeight: 600 }}>
+            <Icon path={mdiPlay} size={18} color={!n ? c.disabled : c.text} />
             <span style={num}>{n === rooms.length ? (mode === 'vac_and_mop' ? 'Vacuum & mop all' : 'Vacuum all') : n ? `${mode === 'vac_and_mop' ? 'Vacuum & mop' : 'Vacuum'} ${n} room${n === 1 ? '' : 's'}` : 'Pick rooms'}</span>
             {/* empty slot balancing the play icon, so the text itself is centred */}
             <span aria-hidden style={{ width: 18, flex: 'none' }} />
