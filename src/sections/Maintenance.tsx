@@ -3,7 +3,7 @@
  * devices, the leak sensor, batteries, upkeep and available updates. useMaintenance() also feeds
  * the wrench dot. Rules: decisions log → Alert system and Sections → Maintenance.
  */
-import { useState, type ReactNode } from 'react';
+import { createContext, useContext, useState, type CSSProperties, type ReactNode } from 'react';
 import { mdiBatteryHigh, mdiChevronDown, mdiChevronUp, mdiLanDisconnect, mdiShieldCheckOutline, mdiUpdate, mdiWrenchOutline } from '@mdi/js';
 import { Area, Icon } from '../ui';
 import { c, space, type Level } from '../tokens';
@@ -120,6 +120,22 @@ export function useMaintenance() {
   return { upd, off, leakWet, bat, upk, levels, issues, overall, backupTime, backupOld };
 }
 
+/** Texts for the status header: the word ("All good" / "3 issues"), backup time, HA version, devices. */
+export function useStatusSummary() {
+  const hass = useHass();
+  const m = useMaintenance();
+  const backupText = Number.isFinite(m.backupTime)
+    ? (() => {
+        const d = new Date(m.backupTime);
+        return `${d.getDate()} ${d.toLocaleString('en-GB', { month: 'short' })} · ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+      })()
+    : '–';
+  const statusWord = m.issues ? `${m.issues} issue${m.issues === 1 ? '' : 's'}` : 'All good';
+  const statusColour = m.overall === 'alert' ? c.red : m.overall === 'warn' ? c.amber : c.green;
+  const devicesText = m.off.length ? `${m.off.length} device${m.off.length === 1 ? '' : 's'} offline` : 'All online';
+  return { m, backupText, statusWord, statusColour, version: hass.config?.version ?? '–', devicesText };
+}
+
 /* ---------- view ---------- */
 
 function Ring({ pct, colour, aria }: { pct: number; colour: string; aria: string }) {
@@ -133,11 +149,16 @@ function Ring({ pct, colour, aria }: { pct: number; colour: string; aria: string
   );
 }
 
+/** True when the phone renders the sections: each one is then its own card (concept, 30 Nov). */
+const PhoneLook = createContext(false);
+
 function Section({ icon, name, summary, bad, open, onToggle, children }: { icon: string; name: string; summary: string; bad: boolean; open: boolean; onToggle: () => void; children: ReactNode }) {
+  const phone = useContext(PhoneLook);
+  const box: CSSProperties = phone ? { background: c.card, border: `1px solid ${c.hairline}`, borderRadius: 16 } : {};
   // Sections with a problem are always open; healthy ones fold to one row
   if (!bad && !open)
     return (
-      <button onClick={onToggle} style={{ height: 44, borderRadius: 12, background: c.area, display: 'flex', alignItems: 'center', gap: 6, padding: '0 8px', textAlign: 'left', flex: 'none' }}>
+      <button onClick={onToggle} style={{ height: phone ? 54 : 44, borderRadius: 12, background: c.area, display: 'flex', alignItems: 'center', gap: phone ? 10 : 6, padding: phone ? '0 14px' : '0 8px', textAlign: 'left', flex: 'none', ...box }}>
         <Icon path={icon} />
         <span style={{ fontSize: 15, fontWeight: 500 }}>{name}</span>
         <span className="ellipsis" style={{ flex: 1, minWidth: 0, textAlign: 'right', fontSize: 13, color: c.label }}>
@@ -147,7 +168,7 @@ function Section({ icon, name, summary, bad, open, onToggle, children }: { icon:
       </button>
     );
   return (
-    <Area className="appear" style={{ display: 'flex', flexDirection: 'column', gap: space.gap, flex: 'none' }}>
+    <Area className="appear" style={{ display: 'flex', flexDirection: 'column', gap: space.gap, flex: 'none', ...(phone ? { ...box, padding: 14 } : {}) }}>
       <button onClick={bad ? undefined : onToggle} style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 15, fontWeight: 500, background: 'transparent', textAlign: 'left', height: 28, cursor: bad ? 'default' : 'pointer' }}>
         <Icon path={icon} />
         <span style={{ flex: 1 }}>{name}</span>
@@ -189,20 +210,14 @@ const Stat = ({ name, value, unit, colour, ring }: { name: string; value: number
   </div>
 );
 
-export function Maintenance() {
-  const hass = useHass();
-  const m = useMaintenance();
+/**
+ * The wall shows its own status header and scrolls inside the panel. The phone passes `header`
+ * (its status card with the settings button) and `page` (the tab page scrolls, not this list).
+ */
+export function Maintenance({ header, page = false }: { header?: ReactNode; page?: boolean } = {}) {
+  const { m, backupText, statusWord, statusColour, version } = useStatusSummary();
   const [open, setOpen] = useState<Record<string, boolean>>({});
   const tog = (k: string) => setOpen((o) => ({ ...o, [k]: !o[k] }));
-
-  const backupText = Number.isFinite(m.backupTime)
-    ? (() => {
-        const d = new Date(m.backupTime);
-        return `${d.getDate()} ${d.toLocaleString('en-GB', { month: 'short' })} · ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
-      })()
-    : '–';
-  const statusWord = m.issues ? `${m.issues} issue${m.issues === 1 ? '' : 's'}` : 'All good';
-  const statusColour = m.overall === 'alert' ? c.red : m.overall === 'warn' ? c.amber : c.green;
 
   const lowest = m.bat[0];
   const alertsCfg = useConfig().alerts;
@@ -288,8 +303,9 @@ export function Maintenance() {
   const ordered = [...sections].sort((a, b) => Number(!!m.levels[b.k as keyof typeof m.levels]) - Number(!!m.levels[a.k as keyof typeof m.levels]));
 
   return (
-    <div className="scroll appear" style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', gap: space.gap, paddingBottom: 16 }}>
-      <Area style={{ flex: 'none', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+    <PhoneLook.Provider value={page}>
+    <div className={page ? 'appear' : 'scroll appear'} style={{ flex: page ? 'none' : 1, minHeight: 0, display: 'flex', flexDirection: 'column', gap: space.gap, paddingBottom: page ? 0 : 16 }}>
+      {header ?? <Area style={{ flex: 'none', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
         <div>
           <div style={{ display: 'flex', alignItems: 'center', gap: space.iconText, fontSize: 13, color: c.label }}>
             <Icon path={mdiShieldCheckOutline} />
@@ -302,12 +318,13 @@ export function Maintenance() {
             Last backup <span style={{ color: m.backupOld ? c.amber : c.textSoft }}>{backupText}</span>
           </div>
           <div>
-            Home Assistant <span style={{ color: c.textSoft }}>{hass.config?.version ?? '–'}</span>
+            Home Assistant <span style={{ color: c.textSoft }}>{version}</span>
           </div>
           <div style={{ color: m.off.length ? c.amber : c.label }}>{m.off.length ? `${m.off.length} device${m.off.length === 1 ? '' : 's'} offline` : 'All devices online'}</div>
         </div>
-      </Area>
+      </Area>}
       {ordered.map((s) => s.node)}
     </div>
+    </PhoneLook.Provider>
   );
 }

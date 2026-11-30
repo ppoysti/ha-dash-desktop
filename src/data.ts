@@ -114,6 +114,27 @@ export function useHourlyForecast(entityId: string): ForecastHour[] | undefined 
   );
 }
 
+export interface ForecastDay {
+  datetime: string;
+  condition: string;
+  /** High. */
+  temperature: number;
+  /** Low. */
+  templow?: number;
+}
+
+/** Daily forecast (weather.get_forecasts, type daily), refreshed every hour. Used for "Tomorrow" on the phone. */
+export function useDailyForecast(entityId: string): ForecastDay[] | undefined {
+  return usePolled(
+    async (h) => {
+      const r = await callWithResponse<Record<string, { forecast: ForecastDay[] }>>(h, 'weather', 'get_forecasts', { type: 'daily' }, entityId);
+      return r[entityId]?.forecast ?? [];
+    },
+    60 * 60_000,
+    [entityId],
+  );
+}
+
 export interface PricePoint {
   start: number; // ms
   /** Nord Pool spot price in €/MWh (VAT 0). */

@@ -68,7 +68,14 @@ function useSvgScale(viewBoxWidth: number) {
   return { ref, scale };
 }
 
-export function Vacuum({ resetKey }: { resetKey: number }) {
+/** How a room looks for the current state: picked/unpicked while idle, or its part in a run. */
+export type RoomKind = 'picked' | 'unpicked' | 'current' | 'done' | 'next' | 'out';
+
+/**
+ * Everything the vacuum views share: room selection, the run, status texts and actions.
+ * The wall draws it as a floor plan (Vacuum below), the phone as room tiles (src/phone/PhoneVacuum).
+ */
+export function useVacuumView(resetKey: number) {
   const call = useCall();
   const { vacuum } = useConfig();
   const rooms = vacuum.rooms;
@@ -111,35 +118,23 @@ export function Vacuum({ resetKey }: { resetKey: number }) {
   const current = running && run && sensed && !run.order.includes(sensed.area) ? undefined : sensed;
   const roomName = current?.name;
   const onTheWay = running && !!run && !current;
-  const vb = vacuum.viewBox.split(/[ ,]+/).map(Number);
-  const { ref, scale } = useSvgScale(vb[2]);
 
-  /** How one room is drawn for the current state: fill colour, opacity, text colour and the line under its name. */
-  const look = (r: VacuumRoomConfig) => {
-    const col = identity[r.color];
-    let fill = col;
-    let op = sel[r.area] ? 1 : 0.35;
-    let fg = sel[r.area] ? c.onSelected : c.textSoft;
-    let sub = '';
-    const grey = (g: string) => {
-      fill = g;
-      op = 1;
-      fg = g === c.dim ? c.disabled : c.icon;
-    };
+  /** A room's part in the current state, plus the line shown under its name. */
+  const roomKind = (r: VacuumRoomConfig): { kind: RoomKind; sub: string } => {
     const isCur = current?.area === r.area;
     if (state === 'cleaning' || state === 'paused') {
+      const word = state === 'cleaning' ? 'Cleaning' : 'Paused';
       if (run) {
-        if (isCur) [op, fg, sub] = [1, c.onSelected, state === 'cleaning' ? 'Cleaning' : 'Paused'];
-        else if (run.done.includes(r.area)) (grey(c.control), (sub = 'Done'));
-        else if (run.order.includes(r.area)) [op, fg, sub] = [0.35, c.textSoft, 'Next'];
-        else grey(c.dim);
-      } else if (isCur) [op, fg, sub] = [1, c.onSelected, state === 'cleaning' ? 'Cleaning' : 'Paused'];
-      else [op, fg] = [0.35, c.textSoft]; // started elsewhere: only the current room is known
-    } else if (state === 'error') {
-      if (isCur) [op, fg, sub] = [1, c.onSelected, 'Stopped here'];
-      else grey(c.dim);
-    } else if (state === 'returning') [op, fg] = [0.35, c.textSoft];
-    return { fill, op, fg, sub };
+        if (isCur) return { kind: 'current', sub: word };
+        if (run.done.includes(r.area)) return { kind: 'done', sub: 'Done' };
+        if (run.order.includes(r.area)) return { kind: 'next', sub: 'Next' };
+        return { kind: 'out', sub: '' };
+      }
+      return isCur ? { kind: 'current', sub: word } : { kind: 'next', sub: '' }; // started elsewhere: only the current room is known
+    }
+    if (state === 'error') return isCur ? { kind: 'current', sub: 'Stopped here' } : { kind: 'out', sub: '' };
+    if (state === 'returning') return { kind: 'next', sub: '' };
+    return { kind: sel[r.area] ? 'picked' : 'unpicked', sub: '' };
   };
 
   const meta: { t: string; color: string }[] = [{ t: `Battery ${battery === undefined ? '–' : Math.round(battery)} %`, color: c.label }];
@@ -164,14 +159,42 @@ export function Vacuum({ resetKey }: { resetKey: number }) {
             ? `Room ${Math.min(run.done.length + 1, run.order.length)} of ${run.order.length}` // counts finished rooms, not route order
             : 'Cleaning';
 
+  const resume = () => call('vacuum.start', V.entity);
+  const dock = () => call('vacuum.return_to_base', V.entity);
+
+  const actions = {
+    clean: () => call('script.vacuum_clean_rooms', undefined, { areas: chosen, mode }),
+    pause: () => call('vacuum.pause', V.entity),
+    resume,
+    dock,
+    stop: () => call('vacuum.stop', V.entity),
+  };
+  return { rooms, sel, toggle, chosen, n, state, alerts, idle, roomKind, meta, word, wordColour, hint, mode, setMode, actions };
+}
+
+export function Vacuum({ resetKey }: { resetKey: number }) {
+  const { vacuum } = useConfig();
+  const { rooms, sel, toggle, n, state, alerts, idle, roomKind, meta, word, wordColour, hint, mode, setMode, actions } = useVacuumView(resetKey);
+  const vb = vacuum.viewBox.split(/[ ,]+/).map(Number);
+  const { ref, scale } = useSvgScale(vb[2]);
+
+  /** How one room is drawn on the map: fill colour, opacity, text colour and the line under its name. */
+  const look = (r: VacuumRoomConfig) => {
+    const { kind, sub } = roomKind(r);
+    const col = identity[r.color];
+    if (kind === 'done') return { fill: c.control, op: 1, fg: c.icon, sub };
+    if (kind === 'out') return { fill: c.dim, op: 1, fg: c.disabled, sub };
+    if (kind === 'picked' || kind === 'current') return { fill: col, op: 1, fg: c.onSelected, sub };
+    return { fill: col, op: 0.35, fg: c.textSoft, sub }; // unpicked, next
+  };
+
   const act = (name: string, icon: string, onClick: () => void, primary = false, span = false) => (
     <Button key={name} kind={primary ? 'primary' : 'default'} onClick={onClick} style={span ? { gridColumn: '1 / -1' } : undefined}>
       <Icon path={icon} size={20} color={primary ? c.onSelected : c.textSoft} />
       {name}
     </Button>
   );
-  const resume = () => call('vacuum.start', V.entity);
-  const dock = () => call('vacuum.return_to_base', V.entity);
+  const { resume, dock } = actions;
 
   return (
     <div className="appear" style={{ display: 'flex', flexDirection: 'column', gap: space.gap, flex: 1, minHeight: 0 }}>
@@ -263,15 +286,15 @@ export function Vacuum({ resetKey }: { resetKey: number }) {
       </div>
 
       {idle ? (
-        <Button kind="primary" disabled={!n} onClick={() => call('script.vacuum_clean_rooms', undefined, { areas: chosen, mode })} style={{ flex: 'none', gap: 4 }}>
+        <Button kind="primary" disabled={!n} onClick={actions.clean} style={{ flex: 'none', gap: 4 }}>
           <Icon path={mdiPlay} size={20} color={n ? c.onSelected : c.disabled} />
           {n === rooms.length ? 'Clean all rooms' : n ? `Clean ${n} room${n === 1 ? '' : 's'}` : 'Select rooms to clean'}
         </Button>
       ) : (
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: space.gap, flex: 'none' }}>
-          {state === 'cleaning' && [act('Pause', mdiPause, () => call('vacuum.pause', V.entity)), act('Dock', mdiHomeImportOutline, dock)]}
+          {state === 'cleaning' && [act('Pause', mdiPause, actions.pause), act('Dock', mdiHomeImportOutline, dock)]}
           {(state === 'paused' || state === 'error') && [act('Resume', mdiPlay, resume, true), act('Dock', mdiHomeImportOutline, dock)]}
-          {state === 'returning' && act('Stop', mdiStop, () => call('vacuum.stop', V.entity), false, true)}
+          {state === 'returning' && act('Stop', mdiStop, actions.stop, false, true)}
         </div>
       )}
     </div>

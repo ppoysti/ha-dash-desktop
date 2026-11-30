@@ -1,32 +1,32 @@
 /**
- * Phone › Climate tab: outdoor conditions with the next 5 hours, the indoor rooms, and every AC
- * control on one card (no More view; no charts). The AC controls dim while it's off; picking a
- * mode turns it on.
+ * Phone › Climate tab (Nordic Night): weather (now, feels like/wind, tomorrow, next 5 hours),
+ * the indoor rooms, and every AC control on one card. The AC controls dim while it's off;
+ * picking a mode turns it on.
  */
-import { mdiAirConditioner, mdiBedKingOutline, mdiFan, mdiFire, mdiMinus, mdiPlus, mdiPower, mdiSnowflake, mdiTelevision, mdiThermometer, mdiThermostatAuto, mdiWaterPercent } from '@mdi/js';
-import { Area, Card, Icon } from '../ui';
-import { c, space, tempColour } from '../tokens';
+import { mdiAirConditioner, mdiBedKingOutline, mdiFan, mdiFire, mdiMinus, mdiPlus, mdiPower, mdiSnowflake, mdiTelevision, mdiThermostatAuto, mdiWaterPercent } from '@mdi/js';
+import { Icon } from '../ui';
+import { c, tempColour } from '../tokens';
 import { E } from '../entities';
 import { useCall, useEntity, useNumber } from '../hass';
-import { useHourlyForecast } from '../data';
+import { useDailyForecast, useHourlyForecast } from '../data';
 import { CONDITION, conditionIcon, fmtTemp, toMs } from '../sections/Weather';
 import { FANS, PRESETS, SWINGS, useAc } from '../sections/Climate';
-
-const label13 = { display: 'flex', alignItems: 'center', gap: space.iconText, fontSize: 13, color: c.label } as const;
+import { Badge, lbl, num, P, PCard } from './ui';
 
 export function PhoneClimate() {
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: space.gap }}>
+    <>
       <Outdoor />
-      <Card>
-        <div style={{ display: 'grid', gridTemplateColumns: `repeat(${E.rooms.length}, minmax(0, 1fr))`, gap: space.gap }}>
+      <PCard>
+        <div style={lbl}>Indoor</div>
+        <div style={{ display: 'grid', gridTemplateColumns: `repeat(${E.rooms.length}, minmax(0, 1fr))`, gap: 8 }}>
           {E.rooms.map((r) => (
             <Room key={r.key} name={r.name} icon={r.key === 'bedroom' ? mdiBedKingOutline : mdiTelevision} temp={r.temp} humidity={r.humidity} />
           ))}
         </div>
-      </Card>
+      </PCard>
       <Ac />
-    </div>
+    </>
   );
 }
 
@@ -34,6 +34,7 @@ function Outdoor() {
   const outdoor = useNumber(E.outdoorTemp);
   const w = useEntity(E.weather);
   const forecast = useHourlyForecast(E.weather);
+  const daily = useDailyForecast(E.weather);
   const cond = w?.state ?? '';
   const feels: number | undefined = w?.attributes.apparent_temperature;
   const unit: string | undefined = w?.attributes.wind_speed_unit;
@@ -41,56 +42,58 @@ function Outdoor() {
   const gust = toMs(w?.attributes.wind_gust_speed, unit);
   const nextHour = Math.ceil(Date.now() / 3600_000) * 3600_000;
   const hours = (forecast ?? []).filter((f) => Date.parse(f.datetime) >= nextHour - 60_000).slice(0, 5);
+  // Tomorrow = the first daily entry that starts after today
+  const today = new Date().toDateString();
+  const tomorrow = (daily ?? []).find((d) => new Date(d.datetime).toDateString() !== today && Date.parse(d.datetime) > Date.now());
 
   return (
-    <Card>
-      <Area style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
-        <div>
-          <div style={label13}>
-            <Icon path={mdiThermometer} />
-            Outdoor
-          </div>
-          <div style={{ marginTop: 2, fontSize: 32, fontWeight: 600, letterSpacing: -1, lineHeight: 1.1, color: tempColour(outdoor) }}>
+    <PCard>
+      <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12 }}>
+        <div style={{ minWidth: 0 }}>
+          <div style={lbl}>Outdoor</div>
+          <div style={{ marginTop: 2, fontSize: 40, fontWeight: 600, lineHeight: 1.05, color: tempColour(outdoor), ...num, letterSpacing: -1.2 }}>
             {outdoor === undefined ? '–' : fmtTemp(outdoor)}
-            <span className="unit" style={{ fontSize: 16 }}>
+            <span className="unit" style={{ fontSize: 18 }}>
               °C
             </span>
           </div>
-        </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 0 }}>
-          <div style={{ textAlign: 'right', display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 }}>
-            <div className="ellipsis" style={{ fontSize: 15, fontWeight: 500 }}>
-              {CONDITION[cond]?.[0] ?? ''}
-            </div>
-            {feels !== undefined && (
-              <div style={{ fontSize: 13, color: c.label, whiteSpace: 'nowrap' }}>
-                Feels like <span style={{ color: tempColour(feels) }}>{fmtTemp(feels)} °C</span>
-              </div>
-            )}
-            {wind !== undefined && (
-              <div style={{ fontSize: 13, color: c.label, whiteSpace: 'nowrap' }}>
-                Wind <span style={{ color: c.textSoft }}>{gust !== undefined ? `${wind}/${gust}` : wind} m/s</span>
-              </div>
-            )}
+          <div className="ellipsis" style={{ fontSize: 15, fontWeight: 500, marginTop: 4 }}>
+            {CONDITION[cond]?.[0] ?? ''}
           </div>
-          {cond && <Icon path={conditionIcon(cond, new Date())} size={36} color={c.textSoft} />}
         </div>
-      </Area>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, minmax(0, 1fr))', gap: space.gap }}>
+        {cond && <Icon path={conditionIcon(cond, new Date())} size={44} color={c.forecastIcon} />}
+      </div>
+
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 8 }}>
+        {[
+          ['Feels like', feels === undefined ? '–' : `${fmtTemp(feels)}°`, feels === undefined ? c.text : tempColour(feels)],
+          ['Wind', wind === undefined ? '–' : `${gust !== undefined ? `${wind}/${gust}` : wind} m/s`, c.text],
+          ['Tomorrow', tomorrow ? `${tomorrow.templow !== undefined ? `${fmtTemp(tomorrow.templow)}…` : ''}${fmtTemp(tomorrow.temperature)}°` : '–', c.text],
+        ].map(([k, v, col]) => (
+          <div key={k} style={{ background: c.area, borderRadius: P.surface, padding: '8px 10px', minWidth: 0 }}>
+            <div style={{ ...lbl, fontSize: 12 }}>{k}</div>
+            <div className="ellipsis" style={{ fontSize: 15, fontWeight: 600, color: col, marginTop: 2, ...num, letterSpacing: 0 }}>
+              {v}
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, minmax(0, 1fr))', gap: 6 }}>
         {hours.map((f) => {
           const t = new Date(f.datetime);
           const mm = f.precipitation ? Math.ceil(f.precipitation) : 0;
           return (
-            <div key={f.datetime} style={{ height: 100, background: c.area, borderRadius: 12, padding: '8px 0', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', minWidth: 0 }}>
-              <span style={{ fontSize: 13, color: c.label }}>{String(t.getHours()).padStart(2, '0')}</span>
-              <Icon path={conditionIcon(f.condition, t)} size={24} color={c.forecastIcon} />
-              <span style={{ fontSize: 15, fontWeight: 500, color: tempColour(f.temperature), whiteSpace: 'nowrap' }}>{fmtTemp(f.temperature)} °C</span>
-              <span style={{ fontSize: 13, color: mm ? c.lightBlue : c.disabled }}>{mm} mm</span>
+            <div key={f.datetime} style={{ height: 96, background: c.area, borderRadius: P.surface, padding: '8px 0', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', minWidth: 0 }}>
+              <span style={{ fontSize: 12, color: c.label, ...num, letterSpacing: 0 }}>{String(t.getHours()).padStart(2, '0')}</span>
+              <Icon path={conditionIcon(f.condition, t)} size={22} color={c.forecastIcon} />
+              <span style={{ fontSize: 15, fontWeight: 600, color: tempColour(f.temperature), whiteSpace: 'nowrap', ...num, letterSpacing: 0 }}>{fmtTemp(f.temperature)}°</span>
+              <span style={{ fontSize: 12, color: mm ? c.lightBlue : c.disabled }}>{mm} mm</span>
             </div>
           );
         })}
       </div>
-    </Card>
+    </PCard>
   );
 }
 
@@ -98,22 +101,26 @@ function Room({ name, icon, temp, humidity }: { name: string; icon: string; temp
   const t = useNumber(temp);
   const h = useNumber(humidity);
   return (
-    <Area>
-      <div style={label13}>
-        <Icon path={icon} />
+    <div style={{ background: c.area, borderRadius: P.surface, padding: '10px 12px', minWidth: 0 }}>
+      <div style={{ ...lbl, display: 'flex', alignItems: 'center', gap: 6 }}>
+        <Icon path={icon} size={16} />
         <span className="ellipsis">{name}</span>
       </div>
-      <div style={{ marginTop: 2, fontSize: 22, fontWeight: 500, lineHeight: 1.2, color: tempColour(t) }}>
-        {t === undefined ? '–' : fmtTemp(t)}
-        <span className="unit">°C</span>
+      <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 6, marginTop: 4 }}>
+        <span style={{ fontSize: 24, fontWeight: 600, lineHeight: 1.1, color: tempColour(t), ...num }}>
+          {t === undefined ? '–' : fmtTemp(t)}
+          <span className="unit" style={{ fontSize: 14 }}>
+            °C
+          </span>
+        </span>
+        {h !== undefined && (
+          <span style={{ ...lbl, display: 'flex', alignItems: 'center', gap: 2, ...num, letterSpacing: 0 }}>
+            <Icon path={mdiWaterPercent} size={14} />
+            {Math.round(h)}%
+          </span>
+        )}
       </div>
-      {h !== undefined && (
-        <div style={{ ...label13, marginTop: 2, gap: 4 }}>
-          <Icon path={mdiWaterPercent} size={14} />
-          {Math.round(h)} %
-        </div>
-      )}
-    </Area>
+    </div>
   );
 }
 
@@ -136,39 +143,40 @@ function Ac() {
     call('climate.set_temperature', E.ac, { temperature: Math.min(a.max_temp ?? 30, Math.max(a.min_temp ?? 16, target + d * step)) });
   };
   const groups: { name: string; opts: [string, string][]; value?: string; pick: (v: string) => void }[] = [
-    { name: 'Fan speed', opts: FANS, value: a.fan_mode, pick: (v) => call('climate.set_fan_mode', E.ac, { fan_mode: v }) },
+    { name: 'Fan', opts: FANS, value: a.fan_mode, pick: (v) => call('climate.set_fan_mode', E.ac, { fan_mode: v }) },
     { name: 'Swing', opts: SWINGS, value: a.swing_mode, pick: (v) => call('climate.set_swing_mode', E.ac, { swing_mode: v }) },
     { name: 'Preset', opts: PRESETS, value: a.preset_mode, pick: (v) => call('climate.set_preset_mode', E.ac, { preset_mode: v }) },
   ];
-  const big = { height: 56, borderRadius: 12, background: c.controlInArea, display: 'flex', alignItems: 'center', justifyContent: 'center' } as const;
+  const big = { height: 52, borderRadius: P.btn, background: c.area, display: 'flex', alignItems: 'center', justifyContent: 'center' } as const;
 
   return (
-    <Card>
-      <Area style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
-        <div style={{ minWidth: 0 }}>
-          <div style={label13}>
-            <Icon path={mdiAirConditioner} />
-            AC
-          </div>
-          <div style={{ marginTop: 2, fontSize: 22, fontWeight: 600, lineHeight: 1.2, color: on ? c.text : c.label }}>{on ? (STATE_WORD[mode ?? ''] ?? 'On') : 'Off'}</div>
+    <PCard>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+        <Badge>
+          <Icon path={mdiAirConditioner} size={20} color={on ? c.text : c.icon} />
+        </Badge>
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <div style={{ fontSize: 17, fontWeight: 600 }}>Air conditioner</div>
+          <div style={{ ...lbl, marginTop: 1, color: on ? c.textSoft : c.label }}>{on ? (STATE_WORD[mode ?? ''] ?? 'On') : 'Off'}</div>
         </div>
         <button
           onClick={() => call(on ? 'climate.turn_off' : 'climate.turn_on', E.ac)}
           aria-label={on ? 'Turn AC off' : 'Turn AC on'}
-          style={{ width: 56, height: 44, borderRadius: 12, background: on ? c.selected : c.controlInArea, display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none' }}
+          aria-pressed={on}
+          style={{ width: P.control, height: P.control, borderRadius: P.btn, background: on ? c.selected : c.area, display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none' }}
         >
           <Icon path={mdiPower} size={22} color={on ? c.onSelected : c.textSoft} />
         </button>
-      </Area>
+      </div>
 
-      <div style={{ display: 'flex', flexDirection: 'column', gap: space.gap, opacity: on ? 1 : 0.45, transition: 'opacity 150ms ease-out' }}>
-        <Area style={{ display: 'grid', gridTemplateColumns: '56px minmax(0, 1fr) 56px', alignItems: 'center', gap: space.gap }}>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: P.gap, opacity: on ? 1 : 0.45, transition: 'opacity 150ms ease-out' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: '64px minmax(0, 1fr) 64px', alignItems: 'center', gap: 8 }}>
           <button onClick={() => setTemp(-1)} aria-label="Lower target temperature" style={big}>
             <Icon path={mdiMinus} size={24} color={c.textSoft} />
           </button>
           <div style={{ textAlign: 'center' }}>
-            <div style={{ fontSize: 13, color: c.label }}>Target</div>
-            <div style={{ fontSize: 40, fontWeight: 600, letterSpacing: -1, lineHeight: 1.05, color: on ? tempColour(target) : c.label }}>
+            <div style={lbl}>Target</div>
+            <div style={{ fontSize: 40, fontWeight: 600, lineHeight: 1.05, color: on ? tempColour(target) : c.label, ...num, letterSpacing: -1.2 }}>
               {target === undefined ? '–' : fmtTemp(target)}
               <span className="unit" style={{ fontSize: 18 }}>
                 °C
@@ -178,19 +186,19 @@ function Ac() {
           <button onClick={() => setTemp(1)} aria-label="Raise target temperature" style={big}>
             <Icon path={mdiPlus} size={24} color={c.textSoft} />
           </button>
-        </Area>
+        </div>
 
-        <Area style={{ display: 'flex', flexDirection: 'column', gap: space.gap }}>
-          <div style={{ fontSize: 13, color: c.label }}>Mode</div>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+          <div style={lbl}>Mode</div>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, minmax(0, 1fr))', gap: 6 }}>
             {MODE_BUTTONS.map(([id, name, icon]) => {
-              const sel = mode === id;
+              const sel = on && mode === id;
               return (
                 <button
                   key={id}
                   aria-pressed={sel}
                   onClick={() => call('climate.set_hvac_mode', E.ac, { hvac_mode: id })}
-                  style={{ height: 60, borderRadius: 12, background: sel ? c.selected : c.controlInArea, color: sel ? c.onSelected : c.textSoft, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 4, fontSize: 13, fontWeight: 500, minWidth: 0 }}
+                  style={{ height: 60, borderRadius: P.surface, background: sel ? c.selected : c.area, color: sel ? c.onSelected : c.textSoft, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 4, fontSize: 12, fontWeight: 500, minWidth: 0 }}
                 >
                   <Icon path={icon} size={22} color={sel ? c.onSelected : c.textSoft} />
                   {name}
@@ -198,12 +206,12 @@ function Ac() {
               );
             })}
           </div>
-        </Area>
+        </div>
 
         {groups.map((g) => (
-          <Area key={g.name} style={{ display: 'flex', flexDirection: 'column', gap: space.gap }}>
-            <div style={{ fontSize: 13, color: c.label }}>{g.name}</div>
-            <div role="radiogroup" aria-label={g.name} style={{ background: c.canvas, borderRadius: 12, padding: 4, display: 'grid', gridTemplateColumns: `repeat(${g.opts.length}, minmax(0, 1fr))`, gap: 4 }}>
+          <div key={g.name} style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+            <div style={lbl}>{g.name}</div>
+            <div role="radiogroup" aria-label={g.name} style={{ display: 'grid', gridTemplateColumns: `repeat(${g.opts.length}, minmax(0, 1fr))`, gap: 6 }}>
               {g.opts.map(([id, name]) => {
                 const sel = on && g.value === id;
                 return (
@@ -212,7 +220,7 @@ function Ac() {
                     role="radio"
                     aria-checked={sel}
                     onClick={() => g.pick(id)}
-                    style={{ height: 36, borderRadius: 9, background: sel ? c.selected : 'transparent', color: sel ? c.onSelected : c.textSoft, fontSize: 13, fontWeight: 500, minWidth: 0, padding: '0 2px' }}
+                    style={{ height: 40, borderRadius: 12, background: sel ? c.selected : c.area, color: sel ? c.onSelected : c.textSoft, fontSize: 13, fontWeight: 500, minWidth: 0, padding: '0 2px' }}
                   >
                     <span className="ellipsis" style={{ display: 'block' }}>
                       {name}
@@ -221,9 +229,9 @@ function Ac() {
                 );
               })}
             </div>
-          </Area>
+          </div>
         ))}
       </div>
-    </Card>
+    </PCard>
   );
 }

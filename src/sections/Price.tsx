@@ -10,6 +10,17 @@ import { useConfig } from '../config';
 import { toCents, useHourlyPrices } from '../data';
 
 
+/** Price of the current hour in c/kWh and its colour (green / amber / red by the card settings). */
+export function usePriceNow(): { cents?: number; colour: string } {
+  const { nordpool, price } = useConfig();
+  const spot = useHourlyPrices(nordpool.entry, nordpool.area);
+  const hourStart = Math.floor(Date.now() / 3600_000) * 3600_000;
+  const p = spot?.find((x) => x.start === hourStart);
+  const cents = p ? toCents(p.spot, price.vat, price.margin) : undefined;
+  const colour = cents === undefined ? c.text : cents < price.green_below ? c.green : cents <= price.amber_up_to ? c.amber : c.red;
+  return { cents, colour };
+}
+
 export function Price({ style }: { style?: React.CSSProperties }) {
   const { nordpool, price } = useConfig();
   const spot = useHourlyPrices(nordpool.entry, nordpool.area);

@@ -103,6 +103,12 @@ export function createMockHass(onChange: (h: Hass) => void): Hass {
     },
     connected: true,
     config: { version: '2026.11.3' },
+    areas: {
+      living_room: { area_id: 'living_room', name: 'Living room', icon: 'mdi:sofa-outline' },
+      kitchen: { area_id: 'kitchen', name: 'Kitchen', icon: 'mdi:silverware-fork-knife' },
+      bedroom: { area_id: 'bedroom', name: 'Bedroom', icon: 'mdi:bed-king-outline' },
+      hallway: { area_id: 'hallway', name: 'Hallway', icon: 'mdi:door-open' },
+    },
     user: { name: 'ha-ipad', is_admin: false },
     async callService(domain, service, data, target) {
       console.info('[mock] callService', `${domain}.${service}`, data ?? {}, target ?? {});
@@ -131,6 +137,11 @@ export function createMockHass(onChange: (h: Hass) => void): Hass {
         return { [id]: pts } as any;
       }
       if (msg.type === 'call_service' && msg.domain === 'weather') {
+        if (msg.service_data?.type === 'daily') {
+          const d0 = new Date(); d0.setHours(12, 0, 0, 0);
+          const forecast = Array.from({ length: 5 }, (_, i) => ({ datetime: new Date(d0.getTime() + i * 86400_000).toISOString(), condition: 'snowy', temperature: -2 - i, templow: -6 - i }));
+          return { response: { [msg.target.entity_id]: { forecast } } } as any;
+        }
         const conds = ['clear-night', 'clear-night', 'snowy', 'snowy', 'cloudy', 'cloudy'];
         const forecast = Array.from({ length: 24 }, (_, i) => ({
           datetime: new Date(hourNow + (i + 1) * H).toISOString(),

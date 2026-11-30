@@ -6,8 +6,9 @@
  */
 import { useRef, useState } from 'react';
 import { mdiLightbulbGroupOutline, mdiLightbulbOutline, mdiPower, mdiPowerPlugOutline } from '@mdi/js';
-import { Card, HaIcon, Icon } from '../ui';
-import { alpha, c, space } from '../tokens';
+import { HaIcon, Icon } from '../ui';
+import { alpha, c } from '../tokens';
+import { Badge, lbl, P, PBtn, PCard } from './ui';
 import { useConfig } from '../config';
 import { useHass } from '../hass';
 import { TRANSITION, setPower, toLight, type Light } from '../sections/Lights';
@@ -19,7 +20,7 @@ export function PhoneLights() {
   const totalOn = allIds.filter((id) => hass.states[id]?.state === 'on').length;
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: space.gap }}>
+    <>
       <button
         onClick={() => {
           if (totalOn) setPower(hass, allIds, false);
@@ -27,14 +28,14 @@ export function PhoneLights() {
           else if (fallback_light) hass.callService('light', 'turn_on', { brightness_pct: 50, color_temp_kelvin: 2700, transition: TRANSITION }, { entity_id: fallback_light });
         }}
         aria-label="Turn all lights off"
-        style={{ display: 'flex', alignItems: 'center', gap: 12, background: c.card, border: `1px solid ${c.hairline}`, borderRadius: 20, padding: space.gap, textAlign: 'left' }}
+        style={{ display: 'flex', alignItems: 'center', gap: 12, background: c.card, border: `1px solid ${c.hairline}`, borderRadius: P.card, padding: '12px 16px 12px 12px', textAlign: 'left' }}
       >
-        <span style={{ width: 44, height: 44, borderRadius: 12, background: totalOn ? c.warm : c.controlInArea, display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none' }}>
+        <span style={{ width: P.control, height: P.control, borderRadius: P.btn, background: totalOn ? c.warm : c.area, display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none' }}>
           <Icon path={mdiPower} size={22} color={totalOn ? c.onSelected : c.textSoft} />
         </span>
         <span style={{ flex: 1, minWidth: 0 }}>
-          <span style={{ display: 'block', fontSize: 16, fontWeight: 700 }}>All lights off</span>
-          <span style={{ display: 'block', marginTop: 2, fontSize: 13, color: c.label }}>{totalOn ? `${totalOn} light${totalOn === 1 ? '' : 's'} on` : 'All lights are off'}</span>
+          <span style={{ display: 'block', fontSize: 16, fontWeight: 600 }}>All lights off</span>
+          <span style={{ display: 'block', marginTop: 2, ...lbl }}>{totalOn ? `${totalOn} light${totalOn === 1 ? '' : 's'} on` : 'All lights are off'}</span>
         </span>
       </button>
 
@@ -42,30 +43,32 @@ export function PhoneLights() {
         const ls = r.entities.map((x) => toLight(hass, x));
         const on = ls.filter((l) => l.on).length;
         return (
-          <Card key={r.key}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 12, paddingLeft: 4 }}>
-              <HaIcon icon={r.icon} fallback={mdiLightbulbGroupOutline} color={c.icon} />
-              <div style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'baseline', gap: 8 }}>
-                <span className="ellipsis" style={{ fontSize: 16, fontWeight: 600 }}>
+          <PCard key={r.key} style={{ gap: 8 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 4 }}>
+              <Badge bg={on ? alpha(c.warm, 16) : c.area}>
+                <HaIcon icon={r.icon} fallback={mdiLightbulbGroupOutline} size={20} color={on ? c.warm : c.icon} />
+              </Badge>
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <div className="ellipsis" style={{ fontSize: 17, fontWeight: 600 }}>
                   {r.name}
-                </span>
-                <span style={{ fontSize: 13, color: c.label, whiteSpace: 'nowrap' }}>{on ? `${on} of ${ls.length} on` : 'Off'}</span>
+                </div>
+                <div style={{ ...lbl, marginTop: 1 }}>{on ? `${on} of ${ls.length} on` : 'All off'}</div>
               </div>
-              <button
+              <PBtn
                 onClick={() => setPower(hass, ls.map((l) => l.entity), on === 0)}
-                aria-label={`${on ? 'Turn off' : 'Turn on'} all lights in ${r.name}`}
-                style={{ height: 36, padding: '0 12px', borderRadius: 10, background: on ? c.warm : c.control, color: on ? c.onSelected : c.textSoft, fontSize: 13, fontWeight: 500, flex: 'none' }}
+                label={`${on ? 'Turn off' : 'Turn on'} all lights in ${r.name}`}
+                style={{ height: 36, padding: '0 14px', fontSize: 13, flex: 'none', color: c.textSoft }}
               >
                 {on ? 'All off' : 'All on'}
-              </button>
+              </PBtn>
             </div>
             {ls.map((l) => (
               <LightRow key={l.entity} light={l} />
             ))}
-          </Card>
+          </PCard>
         );
       })}
-    </div>
+    </>
   );
 }
 
@@ -146,14 +149,14 @@ function LightRow({ light }: { light: Light }) {
       aria-valuenow={dimmable ? pct : undefined}
       style={{
         position: 'relative',
-        height: 52,
-        borderRadius: 12,
+        height: 56,
+        borderRadius: P.surface,
         background: c.area,
         overflow: 'hidden',
         display: 'flex',
         alignItems: 'center',
         gap: 12,
-        padding: '0 12px 0 6px',
+        padding: '0 14px 0 8px',
         touchAction: 'pan-y',
         cursor: dimmable ? 'ew-resize' : 'pointer',
       }}
@@ -165,7 +168,7 @@ function LightRow({ light }: { light: Light }) {
           top: 0,
           bottom: 0,
           width: on ? `${dimmable ? pct : 100}%` : 0,
-          background: alpha(c.warm, 14),
+          background: alpha(c.warm, 20),
           transition: drag === null ? 'width 150ms ease-out' : 'none',
           pointerEvents: 'none',
         }}
@@ -176,14 +179,14 @@ function LightRow({ light }: { light: Light }) {
         onPointerUp={(e) => e.stopPropagation()}
         onClick={() => setPower(hass, [light.entity], !light.on)}
         aria-label={`${light.on ? 'Turn off' : 'Turn on'} ${light.name}`}
-        style={{ position: 'relative', width: 40, height: 40, borderRadius: 10, background: light.on ? c.warm : c.controlInArea, display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none' }}
+        style={{ position: 'relative', width: 40, height: 40, borderRadius: 12, background: light.on ? c.warm : c.controlInArea, display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none' }}
       >
         <HaIcon icon={light.icon} fallback={fallback} size={20} color={light.on ? c.onSelected : c.textSoft} />
       </button>
       <span className="ellipsis" style={{ position: 'relative', flex: 1, minWidth: 0, fontSize: 15, fontWeight: 500 }}>
         {light.name}
       </span>
-      <span style={{ position: 'relative', fontSize: 15, fontWeight: 500, color: on ? c.textSoft : c.label }}>{value}</span>
+      <span style={{ position: 'relative', fontSize: 15, fontWeight: 500, color: on ? c.textSoft : c.label, fontVariantNumeric: 'tabular-nums' }}>{value}</span>
     </div>
   );
 }

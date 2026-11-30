@@ -1,24 +1,29 @@
 /**
- * The phone layout (portrait, ~375–440 px wide): one tab at a time above a bottom tab bar —
- * Lights, Climate, Vacuum, Status. No clock, calendar, people, car or price: those live on the wall
- * or in their own apps. No auto-return. Design: canvas page "Phone", decisions log → Phone.
+ * The phone layout (portrait, ~375–440 px wide), "Nordic Night" (concept canvas "HA Dash – Sleek
+ * concept", 30 Nov): a small picture header on every tab (outdoor, indoor, price, status), one tab
+ * at a time, and a bottom tab bar — Lights, Climate, Vacuum, Status. No clock, calendar, people or
+ * car: those live on the wall or in their own apps. No auto-return.
  *
- * Vacuum and Status reuse the wall's own sections inside a full-height card; Lights and Climate
- * have phone versions (src/phone/).
+ * The phone has its own palette (tokens.ts → phonePalette) and building blocks (./ui); the data
+ * and actions are the wall's (useVacuumView, useMaintenance, useAc…).
  */
 import { useEffect, useRef, useState } from 'react';
-import { mdiChevronRight, mdiLightbulbGroupOutline, mdiRobotVacuum, mdiThermometer, mdiWrenchOutline } from '@mdi/js';
-import { Card, Dot, Icon } from '../ui';
-import { c, paletteVars, space } from '../tokens';
+import { mdiChevronRight, mdiLightbulbGroupOutline, mdiRobotVacuum, mdiShieldCheckOutline, mdiThermometer } from '@mdi/js';
+import { Dot, Icon } from '../ui';
+import { c, paletteVars, phoneVars } from '../tokens';
 import { E } from '../entities';
 import { useConfig } from '../config';
 import { useHass } from '../hass';
 import { hhmm, useOfflineSince } from '../App';
 import { useAc } from '../sections/Climate';
-import { Maintenance, useMaintenance } from '../sections/Maintenance';
-import { Vacuum, useVacuumStatus } from '../sections/Vacuum';
+import { useMaintenance } from '../sections/Maintenance';
+import { useVacuumStatus } from '../sections/Vacuum';
 import { PhoneClimate } from './PhoneClimate';
+import { PhoneHeader } from './PhoneHeader';
 import { PhoneLights } from './PhoneLights';
+import { PhoneStatus } from './PhoneStatus';
+import { PhoneVacuum } from './PhoneVacuum';
+import { P } from './ui';
 
 type Tab = 'lights' | 'climate' | 'vacuum' | 'status';
 
@@ -59,72 +64,59 @@ export function PhoneApp() {
     { id: 'lights', name: 'Lights', icon: mdiLightbulbGroupOutline, dot: anyLight ? c.text : undefined },
     { id: 'climate', name: 'Climate', icon: mdiThermometer, dot: acOn ? c.text : undefined },
     { id: 'vacuum', name: 'Vacuum', icon: mdiRobotVacuum, dot: vac.dot },
-    { id: 'status', name: 'Status', icon: mdiWrenchOutline, dot: maint.overall === 'alert' ? c.red : maint.overall === 'warn' ? c.amber : undefined },
+    { id: 'status', name: 'Status', icon: mdiShieldCheckOutline, dot: maint.overall === 'alert' ? c.red : maint.overall === 'warn' ? c.amber : undefined },
   ];
-
-  // Lights and Climate scroll as a page; Vacuum and Status are the wall's sections in a full-height card
-  const scrolls = tab === 'lights' || tab === 'climate';
 
   return (
     <div
       ref={root}
       className="screen"
-      style={{ height: '100%', display: 'flex', flexDirection: 'column', overflow: 'hidden', background: c.canvas, ...paletteVars(colors) }}
+      // Phone palette first, then the YAML colour overrides on top
+      style={{ height: '100%', display: 'flex', flexDirection: 'column', overflow: 'hidden', background: c.canvas, ...phoneVars(), ...paletteVars(colors) }}
     >
+      <PhoneHeader atTop={atTop} onClimate={() => setTab('climate')} onStatus={() => setTab('status')} />
+
       {leak?.state === 'on' && (
-        <div
+        <button
           role="alert"
           className="appear"
-          style={{ flex: 'none', margin: `${space.gap}px ${space.gap}px 0`, marginTop: atTop ? `max(${space.gap}px, env(safe-area-inset-top))` : space.gap, background: c.bannerTint, borderRadius: 20, padding: '10px 8px 10px 16px', display: 'flex', alignItems: 'center', gap: 12 }}
+          onClick={() => setTab('status')}
+          style={{ flex: 'none', margin: `${P.gap}px ${P.page}px 0`, background: c.bannerTint, borderRadius: 20, padding: '12px 14px', display: 'flex', alignItems: 'center', gap: 12, textAlign: 'left' }}
         >
           <Dot color={c.red} />
-          <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ fontSize: 15, fontWeight: 600, color: c.red }}>Water leak in the kitchen</div>
-            <div className="ellipsis" style={{ fontSize: 13, color: c.label }}>
-              Wet since {hhmm(leak.last_changed)}
-            </div>
-          </div>
-          <button
-            onClick={() => setTab('status')}
-            style={{ height: 32, padding: '0 6px 0 12px', borderRadius: 10, background: c.redTint, color: c.red, fontSize: 13, fontWeight: 500, display: 'flex', alignItems: 'center', gap: 6, flex: 'none' }}
-          >
-            More
-            <Icon path={mdiChevronRight} color={c.red} />
-          </button>
-        </div>
+          <span style={{ flex: 1, minWidth: 0 }}>
+            <span style={{ display: 'block', fontSize: 16, fontWeight: 600, color: '#ffb3b3' }}>Water leak in the kitchen</span>
+            <span className="ellipsis" style={{ display: 'block', fontSize: 13, color: '#e8a0a0' }}>
+              Wet since {hhmm(leak.last_changed)} · tap for details
+            </span>
+          </span>
+          <Icon path={mdiChevronRight} color={c.red} />
+        </button>
       )}
 
       <div
         key={tab}
-        className={scrolls ? 'appear phone-scroll' : 'appear'}
+        className="appear phone-scroll"
         style={{
           flex: '1 1 0',
           minHeight: 0,
-          overflowY: scrolls ? 'auto' : 'hidden',
-          padding: space.gap,
-          paddingTop: atTop && leak?.state !== 'on' ? `max(${space.gap}px, env(safe-area-inset-top))` : space.gap,
+          overflowY: 'auto',
+          padding: `${P.gap}px ${P.page}px`,
           display: 'flex',
           flexDirection: 'column',
+          gap: P.gap,
           opacity: offlineSince ? 0.45 : 1,
           transition: 'opacity 150ms ease-out',
         }}
       >
         {tab === 'lights' && <PhoneLights />}
         {tab === 'climate' && <PhoneClimate />}
-        {tab === 'vacuum' && (
-          <Card style={{ flex: 1 }}>
-            <Vacuum resetKey={0} />
-          </Card>
-        )}
-        {tab === 'status' && (
-          <Card style={{ flex: 1 }}>
-            <Maintenance />
-          </Card>
-        )}
+        {tab === 'vacuum' && <PhoneVacuum />}
+        {tab === 'status' && <PhoneStatus />}
       </div>
 
       {offlineSince && (
-        <div style={{ flex: 'none', margin: `0 ${space.gap}px ${space.gap}px`, display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, color: c.amber }}>
+        <div style={{ flex: 'none', margin: `0 ${P.page}px ${P.gap}px`, display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, color: c.amber }}>
           <Dot color={c.amber} />
           Offline · {Math.max(1, Math.round((Date.now() - offlineSince) / 60000))} min
         </div>
@@ -136,27 +128,29 @@ export function PhoneApp() {
           flex: 'none',
           background: c.card,
           borderTop: `1px solid ${c.hairline}`,
-          padding: `6px ${space.gap}px`,
-          paddingBottom: `max(${space.gap}px, env(safe-area-inset-bottom))`,
+          padding: '6px 8px',
+          paddingBottom: `max(8px, env(safe-area-inset-bottom))`,
           display: 'grid',
           gridTemplateColumns: `repeat(${tabs.length}, minmax(0, 1fr))`,
-          gap: 4,
         }}
       >
         {tabs.map((t) => {
           const active = tab === t.id;
-          const fg = active ? c.text : c.label;
+          const fg = active ? c.text : c.disabled;
           return (
             <button
               key={t.id}
               aria-current={active ? 'page' : undefined}
               onClick={() => setTab(t.id)}
-              style={{ position: 'relative', height: 52, borderRadius: 12, background: active ? c.control : 'transparent', color: fg, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 4, fontSize: 12, fontWeight: 500, minWidth: 0 }}
+              style={{ position: 'relative', height: 52, background: 'transparent', display: 'flex', alignItems: 'center', justifyContent: 'center', minWidth: 0 }}
             >
-              <Icon path={t.icon} size={22} color={fg} />
-              {t.name}
+              {/* The highlight wraps both the icon and the label */}
+              <span style={{ width: '100%', maxWidth: 80, height: 48, borderRadius: 16, background: active ? c.controlInArea : 'transparent', color: fg, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 2, fontSize: 12, fontWeight: 500, transition: 'background-color 150ms ease-out' }}>
+                <Icon path={t.icon} size={22} color={fg} />
+                {t.name}
+              </span>
               {t.dot && (
-                <span style={{ position: 'absolute', top: 8, left: 'calc(50% + 12px)', display: 'flex' }}>
+                <span style={{ position: 'absolute', top: 4, left: 'calc(50% + 14px)', display: 'flex' }}>
                   <Dot color={t.dot} />
                 </span>
               )}

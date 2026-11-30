@@ -26,6 +26,8 @@ export const palette = {
   amber: '#F2C14E',
   red: '#F06A6A',
   blue: '#5B8FD9',
+  tempWarm: '#F06A6A', // temperatures above 0 (the phone uses a softer coral)
+  tempCold: '#5B8FD9', // temperatures below 0
   lightBlue: '#a9c4ee', // holiday text, precipitation
   warm: '#FFB36B', // lights on, 2700 K
   amberTint: '#2a2414',
@@ -34,6 +36,47 @@ export const palette = {
 } as const;
 
 export type PaletteKey = keyof typeof palette;
+
+/**
+ * Phone palette ("Nordic Night", concept canvas "HA Dash – Sleek concept", 30 Nov): neutral
+ * green-greys with a soft green accent. Applied as CSS variables on the phone's root, so the wall
+ * keeps the default palette; `colors:` from the card YAML still win over both.
+ * Surfaces: canvas → card → one grey for everything on a card (areas, buttons, chips, tiles)
+ * → one shade lighter for things inside those.
+ */
+export const phonePalette: Partial<Record<PaletteKey, string>> = {
+  canvas: '#0b0d0c',
+  card: '#151917',
+  hairline: '#212623',
+  area: '#222824',
+  control: '#222824',
+  controlInArea: '#2a302c',
+  ring: '#2f3631',
+  dim: '#1c211e',
+  avatar: '#2a302c',
+  zeroBar: '#4d5650',
+  selected: '#ebefec',
+  onSelected: '#0b0d0c',
+  text: '#ebefec',
+  textSoft: '#c9d0cb',
+  label: '#98a29c',
+  icon: '#98a29c',
+  forecastIcon: '#b4bdb7',
+  disabled: '#7d8781',
+  green: '#8CD47E',
+  amber: '#F2C14E',
+  red: '#F06A6A',
+  blue: '#7FB2FF',
+  tempWarm: '#FF8F73',
+  tempCold: '#7FB2FF',
+  lightBlue: '#a9c8f0',
+  warm: '#FFB36B',
+  amberTint: '#2a2414',
+  redTint: '#3d1c1c',
+  bannerTint: '#2e1616',
+};
+/** The phone palette as CSS variables (see paletteVars for the YAML overrides on top). */
+export const phoneVars = () => Object.fromEntries(Object.entries(phonePalette).map(([k, v]) => [cssVar(k as PaletteKey), v as string]));
 
 /** CSS variable name for a palette key: green → --hd-green */
 export const cssVar = (k: PaletteKey) => `--hd-${k.replace(/[A-Z]/g, (m) => '-' + m.toLowerCase())}`;
@@ -83,7 +126,7 @@ export const levelTint: Record<Exclude<Level, 'ok'>, string> = { warn: c.amberTi
 export function tempColour(t: number | undefined): string {
   if (t === undefined) return c.text;
   const r = roundTemp(t);
-  return r > 0 ? c.red : r < 0 ? c.blue : c.text;
+  return r > 0 ? c.tempWarm : r < 0 ? c.tempCold : c.text;
 }
 
 /** Whole degrees, half away from zero (−4.5 → −5, 16.8 → 17). */
