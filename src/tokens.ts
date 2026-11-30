@@ -45,7 +45,7 @@ export type PaletteKey = keyof typeof palette;
  * → one shade lighter for things inside those.
  */
 export const phonePalette: Partial<Record<PaletteKey, string>> = {
-  // Muted forest (30 Nov, Panu): charcoal greys with a quiet pine cast
+  // Muted forest (30 Nov): charcoal greys with a quiet pine cast
   canvas: '#0b110f',
   card: '#161e1b',
   hairline: '#232e29',
