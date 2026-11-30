@@ -12,6 +12,7 @@ import { useDailyForecast, useHourlyForecast } from '../data';
 import { CONDITION, conditionIcon, fmtTemp, toMs } from '../sections/Weather';
 import { FANS, PRESETS, SWINGS, useAc } from '../sections/Climate';
 import { Badge, lbl, num, P, PCard } from './ui';
+import { useIsNight } from '../scene';
 
 export function PhoneClimate() {
   return (
@@ -35,6 +36,7 @@ function Outdoor() {
   const w = useEntity(E.weather);
   const forecast = useHourlyForecast(E.weather);
   const daily = useDailyForecast(E.weather);
+  const isNight = useIsNight();
   const cond = w?.state ?? '';
   const feels: number | undefined = w?.attributes.apparent_temperature;
   const unit: string | undefined = w?.attributes.wind_speed_unit;
@@ -61,7 +63,7 @@ function Outdoor() {
             {CONDITION[cond]?.[0] ?? ''}
           </div>
         </div>
-        {cond && <Icon path={conditionIcon(cond, new Date())} size={44} color={c.forecastIcon} />}
+        {cond && <Icon path={conditionIcon(cond, new Date(), isNight(new Date()))} size={44} color={c.forecastIcon} />}
       </div>
 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 8 }}>
@@ -86,7 +88,7 @@ function Outdoor() {
           return (
             <div key={f.datetime} style={{ height: 96, background: c.area, borderRadius: P.surface, padding: '8px 0', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', minWidth: 0 }}>
               <span style={{ fontSize: 12, color: c.label, ...num, letterSpacing: 0 }}>{String(t.getHours()).padStart(2, '0')}</span>
-              <Icon path={conditionIcon(f.condition, t)} size={22} color={c.forecastIcon} />
+              <Icon path={conditionIcon(f.condition, t, isNight(t))} size={22} color={c.forecastIcon} />
               <span style={{ fontSize: 15, fontWeight: 600, color: tempColour(f.temperature), whiteSpace: 'nowrap', ...num, letterSpacing: 0 }}>{fmtTemp(f.temperature)}°</span>
               <span style={{ fontSize: 12, color: mm ? c.lightBlue : c.disabled }}>{mm} mm</span>
             </div>

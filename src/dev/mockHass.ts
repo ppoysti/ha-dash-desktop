@@ -13,8 +13,25 @@ const ent = (entity_id: string, state: string, attributes: Record<string, any> =
 const initial: HassEntity[] = [
   ent('person.alex', 'home', { friendly_name: 'Alex', entity_picture: 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><rect width="10" height="10" fill="%23557799"/><circle cx="5" cy="4" r="2" fill="%23ddd"/></svg>' }),
   ent('person.sam', 'not_home', { friendly_name: 'Sam' }),
-  ent('sensor.patio_temperature', '-4.5', { unit_of_measurement: '°C' }),
-  ent('weather.openweathermap', 'cloudy', { temperature: -4, apparent_temperature: -9, wind_speed: 4, wind_gust_speed: 8 }),
+  // ?temp=8 → outdoor temperature (snowy ground below 0 °C)
+  ent('sensor.patio_temperature', new URLSearchParams(location.search).get('temp') ?? '-4.5', { unit_of_measurement: '°C' }),
+  // ?sun=day|night → sun.sun for the weather scenes (default: sun up 08:30–15:30 today)
+  (() => {
+    const q = new URLSearchParams(location.search).get('sun');
+    const now = Date.now();
+    const iso = (t: number) => new Date(t).toISOString();
+    if (q === 'day') return ent('sun.sun', 'above_horizon', { next_setting: iso(now + 3600_000), next_rising: iso(now + 18 * 3600_000) });
+    if (q === 'night') return ent('sun.sun', 'below_horizon', { next_rising: iso(now + 3600_000), next_setting: iso(now + 8 * 3600_000) });
+    const d = new Date();
+    const at = (h: number, m: number) => new Date(d.getFullYear(), d.getMonth(), d.getDate(), h, m).getTime();
+    let rise = at(8, 30);
+    let set = at(15, 30);
+    if (now >= set) (rise += 86400_000), (set += 86400_000);
+    else if (now >= rise) rise += 86400_000;
+    return ent('sun.sun', now >= at(8, 30) && now < at(15, 30) ? 'above_horizon' : 'below_horizon', { next_rising: iso(rise), next_setting: iso(set) });
+  })(),
+  // ?wx=<HA condition> → weather condition for the scenes
+  ent('weather.openweathermap', new URLSearchParams(location.search).get('wx') ?? 'cloudy', { temperature: -4, apparent_temperature: -9, wind_speed: 4, wind_gust_speed: 8 }),
   ent('sensor.nord_pool_current_price', '0.04999', { unit_of_measurement: 'EUR/kWh' }),
   ent('sensor.nord_pool_next_price', '0.05210'),
   ent('sensor.nord_pool_lowest_price', '0.03991'),

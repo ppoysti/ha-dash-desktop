@@ -29,11 +29,12 @@ export const CONDITION: Record<string, [string, string, string?]> = {
   exceptional: ['Warning', mdi.mdiAlertCircleOutline],
 };
 
-/** Night icons between 19 and 07 (simple on purpose; no sunrise/sunset lookup). */
+/** Fallback night rule (19–07) when no sunrise/sunset is passed in. */
 const isNight = (d: Date) => d.getHours() < 7 || d.getHours() >= 19;
-export function conditionIcon(cond: string, when: Date) {
+export function conditionIcon(cond: string, when: Date, nightNow?: boolean) {
   const [, day, night] = CONDITION[cond] ?? ['', mdi.mdiWeatherCloudy];
-  return night && isNight(when) ? night : day;
+  // nightNow: from sun.sun (useIsNight in src/scene.ts) when the caller has it; else the 07–19 rule
+  return night && (nightNow ?? isNight(when)) ? night : day;
 }
 
 /** "−5" with a real minus sign. */
