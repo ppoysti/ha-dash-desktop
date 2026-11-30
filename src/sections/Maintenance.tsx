@@ -9,12 +9,10 @@ import { Area, Icon } from '../ui';
 import { c, space, type Level } from '../tokens';
 import { E } from '../entities';
 import { useHass, type Hass } from '../hass';
-import { useConfig } from '../config';
+import { useConfig, type AlertOptions } from '../config';
 
 /* ---------- data ---------- */
 
-/** Battery sensors not listed: the wall iPad, the car and the vacuum have their own places. */
-const BATTERY_EXCLUDE = ['ipad', 'ioniq_5', 'roborock'];
 
 const ago = (iso: string) => {
   const min = Math.max(0, Math.round((Date.now() - Date.parse(iso)) / 60000));
@@ -62,42 +60,48 @@ function offlineDevices(hass: Hass, ignore: string[]) {
   return out;
 }
 
-function batteries(hass: Hass) {
+/**
+ * Battery sensors, lowest first. Sensors matching `battery_exclude` are left out (by default the wall
+ * iPad, the car and the vacuum, which have their own places).
+ */
+function batteries(hass: Hass, a: AlertOptions) {
+  const exclude = a.battery_exclude.map((x) => x.trim().toLowerCase()).filter(Boolean);
   return Object.values(hass.states)
-    .filter((e) => e.entity_id.startsWith('sensor.') && e.attributes.device_class === 'battery' && !BATTERY_EXCLUDE.some((x) => e.entity_id.includes(x)))
+    .filter((e) => e.entity_id.startsWith('sensor.') && e.attributes.device_class === 'battery' && !exclude.some((x) => e.entity_id.includes(x)))
     .map((e) => {
       const v = Math.round(Number(e.state));
-      const level: Level | undefined = !Number.isFinite(v) ? undefined : v < 10 ? 'alert' : v < 20 ? 'warn' : undefined;
+      const level: Level | undefined = !Number.isFinite(v) ? undefined : v < a.battery_alert ? 'alert' : v < a.battery_warn ? 'warn' : undefined;
       return { name: String(e.attributes.friendly_name ?? e.entity_id).replace(/\s*battery$/i, ''), v, level };
     })
     .filter((b) => Number.isFinite(b.v))
     .sort((a, b) => a.v - b.v);
 }
 
-function upkeep(hass: Hass) {
+function upkeep(hass: Hass, a: AlertOptions) {
   const items: { name: string; v: number; unit: string; level?: Level; ring?: number }[] = [];
   for (const p of E.vacuum.consumables) {
     const h = Number(hass.states[p.id]?.state);
     if (!Number.isFinite(h)) continue;
-    items.push({ name: p.name, v: Math.max(0, Math.round(h)), unit: 'h', level: h <= 0 ? 'alert' : h < 5 ? 'warn' : undefined });
+    items.push({ name: p.name, v: Math.max(0, Math.round(h)), unit: 'h', level: h <= 0 ? 'alert' : h < a.vacuum_part_hours ? 'warn' : undefined });
   }
   const used = Number(hass.states[E.acFilter]?.state);
   if (Number.isFinite(used))
-    items.push({ name: 'AC filter', v: Math.round(used), unit: '% used', level: used >= 100 ? 'alert' : used >= 90 ? 'warn' : undefined, ring: Math.max(0, 100 - used) });
+    items.push({ name: 'AC filter', v: Math.round(used), unit: '% used', level: used >= 100 ? 'alert' : used >= a.ac_filter_warn ? 'warn' : undefined, ring: Math.max(0, 100 - used) });
   return items;
 }
 
 /** Everything Maintenance shows, plus the overall level for the wrench dot and status header. */
 export function useMaintenance() {
   const hass = useHass();
+  const { ignore_offline, alerts } = useConfig();
   const upd = updates(hass);
-  const off = offlineDevices(hass, useConfig().ignore_offline);
+  const off = offlineDevices(hass, ignore_offline);
   const leakWet = hass.states[E.leak]?.state === 'on';
-  const bat = batteries(hass);
-  const upk = upkeep(hass);
+  const bat = batteries(hass, alerts);
+  const upk = upkeep(hass, alerts);
   const backup = hass.states['sensor.backup_last_successful_automatic_backup']?.state;
   const backupTime = backup ? Date.parse(backup) : NaN;
-  const backupOld = !Number.isFinite(backupTime) || Date.now() - backupTime > 3 * 86400_000; // no good backup in 3 days → amber
+  const backupOld = !Number.isFinite(backupTime) || Date.now() - backupTime > alerts.backup_days * 86400_000; // no good backup in N days (default 3) → amber
   const levels = {
     upd: undefined as Level | undefined, // updates never raise an alert
     backup: backupOld ? ('warn' as Level) : undefined,
@@ -106,9 +110,12 @@ export function useMaintenance() {
     bat: worst(bat.map((b) => b.level)),
     upk: worst(upk.map((u) => u.level)),
   };
-  // Every problem item counts on its own: 3 offline devices + 1 low battery = 4 issues
+  // Card setting alerts.issue_count: "items" (default) counts every problem on its own
+  // (3 offline devices + 1 low battery = 4 issues); "categories" counts each section with a problem once.
   const issues =
-    (levels.backup ? 1 : 0) + off.length + (leakWet ? 1 : 0) + bat.filter((b) => b.level).length + upk.filter((u) => u.level).length;
+    alerts.issue_count === 'categories'
+      ? Object.values(levels).filter(Boolean).length
+      : (levels.backup ? 1 : 0) + off.length + (leakWet ? 1 : 0) + bat.filter((b) => b.level).length + upk.filter((u) => u.level).length;
   const overall = worst(Object.values(levels));
   return { upd, off, leakWet, bat, upk, levels, issues, overall, backupTime, backupOld };
 }
@@ -198,6 +205,7 @@ export function Maintenance() {
   const statusColour = m.overall === 'alert' ? c.red : m.overall === 'warn' ? c.amber : c.green;
 
   const lowest = m.bat[0];
+  const alertsCfg = useConfig().alerts;
   const nextUpk = [...m.upk].filter((u) => u.unit === 'h').sort((a, b) => a.v - b.v)[0];
   const sections = [
     {
@@ -235,7 +243,7 @@ export function Maintenance() {
           key="bat"
           icon={mdiBatteryHigh}
           name="Batteries"
-          summary={lowest ? `${lowest.v < 20 ? 'Low' : 'All above 20 %'} · lowest ${lowest.v} %` : 'No battery sensors'}
+          summary={lowest ? `${lowest.level ? 'Low' : `All above ${alertsCfg.battery_warn} %`} · lowest ${lowest.v} %` : 'No battery sensors'}
           bad={!!m.levels.bat}
           open={!!open.bat}
           onToggle={() => tog('bat')}

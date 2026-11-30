@@ -7,14 +7,15 @@ import { Area, Card, Icon } from '../ui';
 import { BarChart, hourLabel } from '../ui/BarChart';
 import { c, space } from '../tokens';
 import { useConfig } from '../config';
-import { useHourlyPrices } from '../data';
+import { toCents, useHourlyPrices } from '../data';
 
-/** < 8 green, 8–15 amber, > 15 red (by the rounded value). */
-const priceColour = (cents: number) => (cents < 8 ? c.green : cents <= 15 ? c.amber : c.red);
 
 export function Price({ style }: { style?: React.CSSProperties }) {
-  const { nordpool } = useConfig();
-  const all = useHourlyPrices(nordpool.entry, nordpool.area);
+  const { nordpool, price } = useConfig();
+  const spot = useHourlyPrices(nordpool.entry, nordpool.area);
+  const all = spot?.map((p) => ({ start: p.start, cents: toCents(p.spot, price.vat, price.margin) }));
+  // Colour by the rounded value: green below `green_below`, amber up to `amber_up_to`, red above (card settings)
+  const priceColour = (cents: number) => (cents < price.green_below ? c.green : cents <= price.amber_up_to ? c.amber : c.red);
   const hourStart = Math.floor(Date.now() / 3600_000) * 3600_000;
 
   // Next 12 h starting with the current hour; hours without a published price are empty slots.

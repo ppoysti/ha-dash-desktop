@@ -9,7 +9,6 @@ import { useConfig, type DashConfig } from '../config';
 import { callWithResponse, usePolled } from '../data';
 import { useHass, type Hass } from '../hass';
 
-const DAYS = 7; // today + 6 (decisions log → Calendar)
 const WD = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
 interface RawEvent {
@@ -59,9 +58,13 @@ const addDays = (t: number, n: number) => {
   return d.getTime();
 };
 
-/** Events for all configured calendars over the next DAYS days, refreshed every 5 min. */
+/** Days shown, today included (card settings → behaviour.calendar_days, default 7). */
+const dayCount = (cfg: DashConfig) => Math.min(31, Math.max(1, Math.round(cfg.behaviour.calendar_days)));
+
+/** Events for all configured calendars over the shown days, refreshed every 5 min. */
 function useEvents(cfg: DashConfig) {
   const ids = cfg.calendars.map((c) => c.entity);
+  const DAYS = dayCount(cfg);
   return usePolled(
     async (hass) => {
       const from = startOfDay(Date.now());
@@ -76,7 +79,7 @@ function useEvents(cfg: DashConfig) {
       return r;
     },
     5 * 60_000,
-    [ids.join(',')],
+    [ids.join(','), DAYS],
   );
 }
 
@@ -86,7 +89,7 @@ function useEvents(cfg: DashConfig) {
  */
 function buildDays(cfg: DashConfig, data: Record<string, { events: RawEvent[] }> | undefined, hass: Hass): Day[] {
   const today = startOfDay(Date.now());
-  const days: Day[] = Array.from({ length: DAYS }, (_, i) => ({ date: new Date(addDays(today, i)), holidays: [], events: [] }));
+  const days: Day[] = Array.from({ length: dayCount(cfg) }, (_, i) => ({ date: new Date(addDays(today, i)), holidays: [], events: [] }));
   if (!data) return days;
 
   for (const cal of cfg.calendars) {

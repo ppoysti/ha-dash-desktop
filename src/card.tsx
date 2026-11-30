@@ -7,10 +7,11 @@ import { App } from './App';
 import { HassContext, type Hass } from './hass';
 import { ConfigContext, resolveConfig, type DashConfig } from './config';
 import css from './styles.css?inline';
+import './editor/element';
 import interWoff2 from '@fontsource-variable/inter/files/inter-latin-wght-normal.woff2';
 
 const TAG = 'ha-dash-card';
-const VERSION = '0.1.8';
+const VERSION = '0.1.9';
 
 /** @font-face must live in the document, not the shadow root. Added once. */
 function ensureFont() {
@@ -60,6 +61,15 @@ export class HaDashCard extends HTMLElement {
   setConfig(config: Partial<DashConfig>) {
     this._config = resolveConfig(config);
     this.render();
+  }
+
+  /** "Edit card" in HA opens the settings form (src/editor) instead of the YAML. */
+  static getConfigElement() {
+    return document.createElement('ha-dash-card-editor');
+  }
+
+  static getStubConfig() {
+    return {};
   }
 
   getCardSize() {

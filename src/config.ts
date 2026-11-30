@@ -21,6 +21,10 @@ import { createContext, useContext } from 'react';
  *   colors:                       # optional; any key from `palette` in src/tokens.ts
  *     green: "#5BD69A"
  *     warm: "#FFB36B"
+ *   price: { vat: 25.5, margin: 0.5, green_below: 8, amber_up_to: 15 }   # all optional, defaults shown
+ *   alerts: { issue_count: items, battery_warn: 20, battery_alert: 10, car_12v_warn: 60, car_12v_alert: 40,
+ *             vacuum_part_hours: 5, ac_filter_warn: 90, backup_days: 3, battery_exclude: [ipad] }
+ *   behaviour: { idle_minutes: 2, calendar_days: 7, car_cooldown_seconds: 5 }
  *   vacuum:
  *     viewBox: "0 0 1000 800"
  *     rooms:
@@ -77,6 +81,61 @@ export interface LightRoomConfig {
   entities: (string | LightConfig)[];
 }
 
+/** Electricity price: consumer price = spot × (1 + vat/100) + margin, rounded up to whole cents. */
+export interface PriceOptions {
+  /** VAT in percent. */
+  vat: number;
+  /** Seller's margin in c/kWh (VAT included). */
+  margin: number;
+  /** Green below this many c/kWh. */
+  green_below: number;
+  /** Amber up to and including this many c/kWh; red above. */
+  amber_up_to: number;
+}
+
+/** When things turn amber/red, and how Maintenance counts issues. */
+export interface AlertOptions {
+  /** "items": every problem counts (3 offline devices = 3 issues); "categories": one per section. */
+  issue_count: 'items' | 'categories';
+  /** Device battery % below which it's amber / red. */
+  battery_warn: number;
+  battery_alert: number;
+  /** Car 12V battery % below which it's amber / red. */
+  car_12v_warn: number;
+  car_12v_alert: number;
+  /** Vacuum part hours left below which it's amber (red at 0). */
+  vacuum_part_hours: number;
+  /** AC filter % used from which it's amber (red at 100). */
+  ac_filter_warn: number;
+  /** Amber when the last successful automatic backup is older than this many days. */
+  backup_days: number;
+  /** Battery sensors left out of Maintenance: any entity id containing one of these. */
+  battery_exclude: string[];
+}
+
+export interface BehaviourOptions {
+  /** Minutes without a touch before every section goes back to its default view. */
+  idle_minutes: number;
+  /** Days shown in the calendar (today included). */
+  calendar_days: number;
+  /** Seconds a car button stays locked after a command. */
+  car_cooldown_seconds: number;
+}
+
+export const defaultPrice: PriceOptions = { vat: 25.5, margin: 0.5, green_below: 8, amber_up_to: 15 };
+export const defaultAlerts: AlertOptions = {
+  issue_count: 'items',
+  battery_warn: 20,
+  battery_alert: 10,
+  car_12v_warn: 60,
+  car_12v_alert: 40,
+  vacuum_part_hours: 5,
+  ac_filter_warn: 90,
+  backup_days: 3,
+  battery_exclude: ['ipad', 'ioniq_5', 'roborock'],
+};
+export const defaultBehaviour: BehaviourOptions = { idle_minutes: 2, calendar_days: 7, car_cooldown_seconds: 5 };
+
 export interface DashConfig {
   people: PersonConfig[];
   calendars: CalendarConfig[];
@@ -94,10 +153,16 @@ export interface DashConfig {
   vacuum: { viewBox: string; rooms: VacuumRoomConfig[] };
   /** Colour overrides, e.g. { green: '#5BD69A' } — keys from `palette` in src/tokens.ts. */
   colors: Record<string, string>;
+  price: PriceOptions;
+  alerts: AlertOptions;
+  behaviour: BehaviourOptions;
 }
 
 export const exampleConfig: DashConfig = {
   colors: {},
+  price: defaultPrice,
+  alerts: defaultAlerts,
+  behaviour: defaultBehaviour,
   ignore_offline: [],
   people: [
     { entity: 'person.alex', name: 'Alex', color: 'green' },
@@ -128,7 +193,23 @@ export const exampleConfig: DashConfig = {
   },
 };
 
-/** Merge the card YAML over the example defaults (top-level keys replace, not merge). */
+/** Keep only finite numbers from `raw`, so an emptied form field falls back to the default. */
+function numbers<T extends object>(defaults: T, raw: Partial<T> | undefined): T {
+  const out = { ...defaults };
+  for (const [k, v] of Object.entries(raw ?? {})) {
+    const d = (defaults as Record<string, unknown>)[k];
+    if (typeof d === 'number') {
+      const n = Number(v);
+      if (v !== null && v !== '' && Number.isFinite(n)) (out as Record<string, unknown>)[k] = n;
+    } else if (v !== undefined && v !== null) (out as Record<string, unknown>)[k] = v;
+  }
+  return out;
+}
+
+/**
+ * Merge the card YAML over the example defaults. Lists and the personal blocks replace the example
+ * wholesale; price / alerts / behaviour are merged key by key, so any value left out keeps its default.
+ */
 export function resolveConfig(raw: Partial<DashConfig> | undefined): DashConfig {
   return {
     people: raw?.people ?? exampleConfig.people,
@@ -140,6 +221,9 @@ export function resolveConfig(raw: Partial<DashConfig> | undefined): DashConfig 
     ignore_offline: raw?.ignore_offline ?? [],
     vacuum: raw?.vacuum ?? exampleConfig.vacuum,
     colors: raw?.colors ?? {},
+    price: numbers(defaultPrice, raw?.price),
+    alerts: numbers(defaultAlerts, raw?.alerts),
+    behaviour: numbers(defaultBehaviour, raw?.behaviour),
   };
 }
 

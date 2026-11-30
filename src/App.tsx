@@ -19,7 +19,6 @@ import { useCarAlerts } from './sections/Car';
 import { useVacuumStatus } from './sections/Vacuum';
 import { useMaintenance } from './sections/Maintenance';
 
-const IDLE_MS = 2 * 60_000; // auto-return after 2 min without a touch
 
 /** When the connection to HA drops: clock shows "Offline · N min", everything else dims to 45 %. */
 function useOfflineSince(): number | undefined {
@@ -31,13 +30,13 @@ function useOfflineSince(): number | undefined {
   return since;
 }
 
-/** Bumps a counter 2 min after the last touch; every section resets to its default when it changes. */
-function useAutoReturn() {
+/** Bumps a counter `idleMs` after the last touch (2 min by default); every section resets to its default when it changes. */
+function useAutoReturn(idleMs: number) {
   const [key, setKey] = useState(0);
   const timer = useRef<ReturnType<typeof setTimeout>>();
   const poke = () => {
     clearTimeout(timer.current);
-    timer.current = setTimeout(() => setKey((k) => k + 1), IDLE_MS);
+    timer.current = setTimeout(() => setKey((k) => k + 1), idleMs);
   };
   useEffect(() => () => clearTimeout(timer.current), []);
   return { resetKey: key, poke };
@@ -72,8 +71,8 @@ const hhmm = (iso?: string) => {
 export function App() {
   const hass = useHass();
   const offlineSince = useOfflineSince();
-  const { colors } = useConfig();
-  const { resetKey, poke } = useAutoReturn();
+  const { colors, behaviour } = useConfig();
+  const { resetKey, poke } = useAutoReturn(Math.max(0.5, behaviour.idle_minutes) * 60_000);
   const dots = useTabDots();
   const leak = hass.states[E.leak];
   // Bumped by the leak banner's More button; RightPanel opens Maintenance whenever it changes

@@ -29,7 +29,7 @@ import { Area, Button, Chip, Icon, Strip } from '../ui';
 import { c, space, tempColour, type Level } from '../tokens';
 import { E } from '../entities';
 import { useCall, useEntity, useHass, useNumber, useStateValue, type Hass } from '../hass';
-import { useConfig } from '../config';
+import { useConfig, type AlertOptions } from '../config';
 import type { SubView } from './RightPanel';
 import { fmtTemp } from './Weather';
 
@@ -42,13 +42,18 @@ export interface CarAlert {
   text: string;
 }
 
-/** Car alerts (decisions log → Alert system): unlocked, 12V < 60 % amber, < 40 % red. */
+/** 12V battery level: amber/red below the card settings' limits (default 60 % / 40 %). */
+function v12LevelOf(v12: number | undefined, a: AlertOptions): Exclude<Level, 'ok'> | undefined {
+  return v12 === undefined ? undefined : v12 < a.car_12v_alert ? 'alert' : v12 < a.car_12v_warn ? 'warn' : undefined;
+}
+
+/** Car alerts (decisions log → Alert system): unlocked, and the 12V battery getting low. */
 export function useCarAlerts(): CarAlert[] {
   const lock = useStateValue(C.lock);
   const v12 = useNumber(C.battery12v);
+  const level = v12LevelOf(v12, useConfig().alerts);
   const out: CarAlert[] = [];
-  if (v12 !== undefined && v12 < 40) out.push({ level: 'alert', text: `12V battery low · ${Math.round(v12)} %` });
-  else if (v12 !== undefined && v12 < 60) out.push({ level: 'warn', text: `12V battery low · ${Math.round(v12)} %` });
+  if (level && v12 !== undefined) out.push({ level, text: `12V battery low · ${Math.round(v12)} %` });
   if (lock === 'unlocked') out.push({ level: 'warn', text: 'Car is unlocked' });
   return out;
 }
@@ -129,19 +134,20 @@ function writeSchedule(hass: Hass, change: Partial<{ days: number[]; time: strin
 /* ---------- command guard ---------- */
 
 /**
- * Every command to the car goes through here: the button is disabled for COOLDOWN ms after a press
+ * Every command to the car goes through here: the button is disabled for a few seconds after a press
  * and shows what happened ("Sending…" → "Sent" or "Failed"), so a double tap can't send twice.
- * Kept outside React so switching views doesn't reset it.
+ * Kept outside React so switching views doesn't reset it. The lockout length comes from the card
+ * settings (behaviour.car_cooldown_seconds, default 5).
  */
-const COOLDOWN = 5000;
 type CmdStatus = 'sending' | 'sent' | 'failed';
 const cmds = new Map<string, { status: CmdStatus; until: number }>();
 const listeners = new Set<() => void>();
 const notify = () => listeners.forEach((l) => l());
 
-/** Hook view of the command store: re-renders on changes and expires finished commands after COOLDOWN. */
+/** Hook view of the command store: re-renders on changes and expires finished commands after the lockout. */
 export function useCarCommand() {
   const [, force] = useState(0);
+  const cooldown = Math.max(0, useConfig().behaviour.car_cooldown_seconds) * 1000;
   useEffect(() => {
     const l = () => force((n) => n + 1);
     listeners.add(l);
@@ -162,17 +168,17 @@ export function useCarCommand() {
     cmds.set(key, { status: 'sending', until: Infinity });
     notify();
     fn().then(
-      () => cmds.set(key, { status: 'sent', until: Date.now() + COOLDOWN }),
+      () => cmds.set(key, { status: 'sent', until: Date.now() + cooldown }),
       (e) => {
         console.warn('[ha-dash] car command failed', key, e);
-        cmds.set(key, { status: 'failed', until: Date.now() + COOLDOWN });
+        cmds.set(key, { status: 'failed', until: Date.now() + cooldown });
       },
     ).finally(notify);
   };
   return { status, run, busy: (key: string) => cmds.has(key) };
 }
 
-/** Button for a car command: disabled while sending and for 5 s after, with a status label. */
+/** Button for a car command: disabled while sending and for the lockout after (5 s by default), with a status label. */
 function CmdButton({
   k,
   cmd,
@@ -387,7 +393,7 @@ export function CarMore({ onBack }: { onBack: () => void }) {
   const updated = useStateValue(C.lastUpdated);
   const v12 = useNumber(C.battery12v);
   const dw = doorsAndWarnings(hass);
-  const v12Level: Level | undefined = v12 === undefined ? undefined : v12 < 40 ? 'alert' : v12 < 60 ? 'warn' : undefined;
+  const v12Level = v12LevelOf(v12, useConfig().alerts);
   const levelC = (l?: Level) => (l === 'alert' ? c.red : l === 'warn' ? c.amber : c.text);
   const stats = [
     { k: 'Updated', icon: mdiClockOutline, v: ago(updated) },
@@ -486,7 +492,7 @@ export function PinPad({ onDone }: { onDone: () => void }) {
       // The PIN is checked by script.unlock_car in Home Assistant — never in this bundle
       await hass.callService('script', 'unlock_car', { pin: p });
       wrongTries = 0;
-      cmd.run('lock', () => Promise.resolve()); // show "Sent" on the Unlock button and block it for 5 s
+      cmd.run('lock', () => Promise.resolve()); // show "Sent" on the Unlock button and block it for the lockout
       onDone();
     } catch {
       wrongTries += 1;

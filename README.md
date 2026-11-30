@@ -52,4 +52,5 @@ kiosk_mode:
 - `src/tokens.ts` — design tokens (colours, spacing, type)
 - `src/ui/` — shared building blocks (Card, Area, Header, Button, Segmented, Strip, Chip…)
 - `src/sections/` — one file per dashboard section (each starts with a short comment on what it shows)
+- `src/editor/` — the settings form HA shows under "Edit card" (schema, labels, YAML ⇄ form conversion)
 - `src/dev/` — dev harness and mock `hass` (not part of the build)

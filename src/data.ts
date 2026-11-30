@@ -116,12 +116,16 @@ export function useHourlyForecast(entityId: string): ForecastHour[] | undefined 
 
 export interface PricePoint {
   start: number; // ms
-  /** Consumer price in whole cents/kWh: spot × 1.255 (VAT) + 0.50 c margin, rounded up. */
-  cents: number;
+  /** Nord Pool spot price in €/MWh (VAT 0). */
+  spot: number;
 }
 
-/** Spot €/MWh → c/kWh incl. VAT + margin, rounded up (decisions log → Price). */
-export const toCents = (eurPerMwh: number) => Math.ceil((eurPerMwh / 10) * 1.255 + 0.5 - 1e-9);
+/**
+ * Spot €/MWh → consumer c/kWh incl. VAT + margin, rounded up to whole cents (decisions log → Price).
+ * The tiny epsilon keeps an exact whole number (e.g. 9.0000000001 from float maths) from rounding up.
+ */
+export const toCents = (eurPerMwh: number, vatPct: number, marginCents: number) =>
+  Math.ceil((eurPerMwh / 10) * (1 + vatPct / 100) + marginCents - 1e-9);
 
 /** Hourly Nord Pool prices for yesterday, today and tomorrow (tomorrow appears ~14:00 CET). */
 export function useHourlyPrices(configEntry: string, area = 'FI'): PricePoint[] | undefined {
@@ -145,7 +149,7 @@ export function useHourlyPrices(configEntry: string, area = 'FI'): PricePoint[] 
       const days = await Promise.all([get(day(-1)), get(day(0)), get(day(1))]);
       const seen = new Set<string>();
       // Days overlap at their edges; keep each hour once
-      return days.flat().filter((p) => !seen.has(p.start) && (seen.add(p.start), true)).map((p) => ({ start: Date.parse(p.start), cents: toCents(p.price) }));
+      return days.flat().filter((p) => !seen.has(p.start) && (seen.add(p.start), true)).map((p) => ({ start: Date.parse(p.start), spot: p.price }));
     },
     15 * 60_000,
     [configEntry, area],
