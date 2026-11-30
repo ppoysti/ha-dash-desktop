@@ -46,6 +46,7 @@ function useAtTop(ref: React.RefObject<HTMLElement>) {
   return atTop;
 }
 
+/** Phone root: header, the active tab, the leak banner and the tab bar. */
 export function PhoneApp() {
   const hass = useHass();
   const { colors, lights } = useConfig();

@@ -107,6 +107,7 @@ const HELPERS: Record<string, string> = {
   reset_colours: 'Turn on to put every colour back to its default (also the ones only set in the code view).',
 };
 
+/** Human label for a form field name (falls back to the name itself). */
 export function labelFor(name: string): string {
   if (LABELS[name]) return LABELS[name];
   const colour = FORM_COLOURS.find(([k]) => `colour_${k}` === name);
@@ -115,6 +116,7 @@ export function labelFor(name: string): string {
   if (vac) return LABELS[vac[2]];
   return name;
 }
+/** Optional helper text shown under a form field. */
 export const helperFor = (name: string): string | undefined => HELPERS[name];
 
 /* ---------- schema ---------- */
@@ -124,6 +126,7 @@ const num = (name: string, min: number, max: number, step = 1, unit?: string): F
   selector: { number: { min, max, step, mode: 'box', ...(unit ? { unit_of_measurement: unit } : {}) } },
 });
 
+/** The <ha-form> schema for the current settings (list fields grow with the configured items). */
 export function buildSchema(cfg: DashConfig): Field[] {
   const personOptions = cfg.people.map((p) => p.name).filter(Boolean);
   return [

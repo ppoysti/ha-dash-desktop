@@ -1,15 +1,14 @@
 /**
- * Clock card (top left): date, 24 h clock and the people's home/away avatars.
- * When the connection to HA is lost, the date line turns into "Offline · N min".
+ * Clock helpers for the wall's clock card (wall/WallLeft.tsx → Hero): useNow(), the clock font
+ * sizing (useClockSize) and the people's home/away Avatar used by the calendar header.
  */
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { mdiCheck, mdiHomeExportOutline } from '@mdi/js';
-import { Card, Dot, Icon } from '../ui';
-import { alpha, c, identity, space } from '../tokens';
-import { useConfig, type PersonConfig } from '../config';
+import { Icon } from '../ui';
+import { alpha, c, identity } from '../tokens';
+import { type PersonConfig } from '../config';
 import { useEntity } from '../hass';
 
-const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
 /** Current time, re-rendered every `intervalMs`. */
 export function useNow(intervalMs = 1000) {
@@ -48,75 +47,6 @@ export function useClockSize(maxFrac = 0.98) {
     return () => ro.disconnect();
   }, [maxFrac]);
   return { ref, probe, px };
-}
-
-export function Clock({ offlineSince }: { offlineSince?: number }) {
-  const now = useNow();
-  const { people } = useConfig();
-  const { ref, probe, px } = useClockSize();
-  const hh = String(now.getHours()).padStart(2, '0');
-  const mm = String(now.getMinutes()).padStart(2, '0');
-  const date = `${DAYS[now.getDay()]} ${now.getDate()}.${now.getMonth() + 1}`;
-  const offlineMin = offlineSince ? Math.max(0, Math.floor((now.getTime() - offlineSince) / 60000)) : 0;
-
-  return (
-    <Card style={{ flex: 'none', height: 168, flexDirection: 'row' }}>
-      <div
-        ref={ref}
-        style={{
-          flex: 1,
-          minWidth: 0,
-          background: offlineSince ? c.amberTint : c.area,
-          borderRadius: 12,
-          padding: space.gap,
-          display: 'flex',
-          flexDirection: 'column',
-          justifyContent: 'center',
-          gap: 4,
-          transition: 'background-color 150ms ease-out',
-        }}
-      >
-        {offlineSince ? (
-          <div style={{ fontSize: 22, fontWeight: 500, color: c.amber, lineHeight: 1.2, display: 'flex', alignItems: 'center', gap: 8, whiteSpace: 'nowrap' }}>
-            <Dot color={c.amber} />
-            Offline · {offlineMin} min
-          </div>
-        ) : (
-          <div className="ellipsis" style={{ fontSize: 22, fontWeight: 500, color: c.label, lineHeight: 1.2 }}>
-            {date}
-          </div>
-        )}
-        {/* Invisible probe at 100 px, same font settings, for measuring */}
-        <span
-          ref={probe}
-          aria-hidden="true"
-          style={{ position: 'absolute', visibility: 'hidden', fontSize: 100, fontWeight: 600, letterSpacing: `${-3.6 / 0.87}px`, whiteSpace: 'nowrap', pointerEvents: 'none' }}
-        >
-          88:88
-        </span>
-        <div style={{ fontSize: px, fontWeight: 600, letterSpacing: `${(-3.6 * px) / 87}px`, lineHeight: 0.9, whiteSpace: 'nowrap', overflow: 'hidden' }}>
-          {hh}:{mm}
-        </div>
-      </div>
-      <div
-        style={{
-          width: 64,
-          flex: 'none',
-          background: c.area,
-          borderRadius: 12,
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'center',
-          justifyContent: 'center',
-          gap: 12,
-        }}
-      >
-        {people.map((p) => (
-          <Avatar key={p.entity} person={p} />
-        ))}
-      </div>
-    </Card>
-  );
 }
 
 /** Person avatar: profile picture with a ring in the person's colour; badge = home (check) / away (arrow). */

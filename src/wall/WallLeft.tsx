@@ -321,6 +321,7 @@ function IndoorRoom({ name, temp, humidity }: { name: string; temp: string; humi
   );
 }
 
+/** Indoor card: temperature and humidity per room (humidity right-aligned). */
 export function Indoor() {
   return (
     <PCard style={{ gap: 8, minHeight: 0, overflow: 'hidden' }}>

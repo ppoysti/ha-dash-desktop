@@ -12,6 +12,7 @@ import { TRANSITION, setPower, toLight } from '../sections/Lights';
 import { LightRow } from '../phone/PhoneLights';
 import { P, PBtn, PCard } from '../phone/ui';
 
+/** Lights row along the bottom: a tile per room (bulb toggles, tile opens the room panel) + All lights off. */
 export function LightsRow({ openRoom, onOpen }: { openRoom: string | null; onOpen: (key: string | null) => void }) {
   const hass = useHass();
   const { lights: rooms, fallback_light } = useConfig();

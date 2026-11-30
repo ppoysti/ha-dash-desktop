@@ -15,6 +15,7 @@ import { FANS, PRESETS, SWINGS, useAc } from '../sections/Climate';
 import { CardHead, lbl, num, P, PBtn, PCard } from './ui';
 import { useIsNight } from '../scene';
 
+/** Phone › Climate tab: outdoor, indoor rooms, then the AC card. */
 export function PhoneClimate() {
   return (
     <>
@@ -167,6 +168,7 @@ const MODE_BUTTONS: [string, string, string][] = [
   ['fan_only', 'Fan', mdiFan],
 ];
 
+/** Every AC control on one card: phone Climate tab, and the wall's AC › More sheet (with `onClose`). */
 export function Ac({ onClose, style }: { onClose?: () => void; style?: React.CSSProperties } = {}) {
   const call = useCall();
   const { on, a, mode, stateWord, stateColour } = useAc();

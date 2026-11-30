@@ -21,6 +21,7 @@ async function ensureHaForm() {
   await customElements.whenDefined('ha-form');
 }
 
+/** The <ha-dash-card-editor> element HA shows under "Edit card": HA's own <ha-form> on our schema. */
 export class HaDashCardEditor extends HTMLElement {
   private _hass?: Hass;
   private raw: Record<string, any> = {};

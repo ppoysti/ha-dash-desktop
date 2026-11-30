@@ -42,6 +42,7 @@ export function useAutoReturn(idleMs: number) {
   return { resetKey: key, poke };
 }
 
+/** "HH:MM" from an ISO timestamp ("–" when missing). */
 export const hhmm = (iso?: string) => {
   if (!iso) return '–';
   const d = new Date(iso);

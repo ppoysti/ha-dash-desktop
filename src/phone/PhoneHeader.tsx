@@ -64,6 +64,7 @@ function useStatusFill(header: React.RefObject<HTMLElement>, fill: React.RefObje
   return show;
 }
 
+/** The picture header; taps on outdoor go to Climate, on the status pill to Status. */
 export function PhoneHeader({ atTop, onClimate, onStatus }: { atTop: boolean; onClimate: () => void; onStatus: () => void }) {
   const outdoor = useNumber(E.outdoorTemp);
   const scene = useScene();

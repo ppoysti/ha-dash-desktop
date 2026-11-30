@@ -1,7 +1,9 @@
 /**
- * Car tab (right panel): range, battery and charging, picture, Departure 1, lock and climate,
- * plus the More, Departure 1 settings and PIN pad sub-views. Data and commands go through the
- * kia_uvo integration; unlocking goes through script.unlock_car, which checks the PIN in HA.
+ * Car logic and the car sheets on the wall's right column: shared car state (alerts, departure
+ * schedule), the command guard (Sending… → Sent/Failed + lockout), Car › More (status, charge
+ * limits, departure), the Departure editor and the PIN pad. The car card itself is in
+ * wall/WallRight.tsx. Data and commands go through the kia_uvo integration; unlocking goes through
+ * script.unlock_car, which checks the PIN in HA.
  */
 import { useEffect, useRef, useState } from 'react';
 import {
@@ -12,23 +14,18 @@ import {
   mdiCalendarClock,
   mdiCarDefrostFront,
   mdiCarDoor,
-  mdiCarElectric,
   mdiChevronRight,
   mdiClockOutline,
   mdiFan,
-  mdiLockOpenVariantOutline,
-  mdiLockOutline,
-  mdiMapMarkerDistance,
   mdiMapMarkerOutline,
   mdiMinus,
   mdiPlus,
-  mdiRefresh,
-} from '@mdi/js';
-import { Area, Button, Chip, Icon, Strip } from '../ui';
+  mdiRefresh } from '@mdi/js';
+import { Area, Button, Icon, Strip } from '../ui';
 import { PBtn } from '../phone/ui';
 import { c, space, tempColour, type Level } from '../tokens';
 import { E } from '../entities';
-import { useCall, useEntity, useHass, useNumber, useStateValue, type Hass } from '../hass';
+import { useCall, useHass, useNumber, useStateValue, type Hass } from '../hass';
 import { useConfig, type AlertOptions } from '../config';
 import { fmtTemp } from './Weather';
 
@@ -60,6 +57,7 @@ export function useCarAlerts(): CarAlert[] {
   return out;
 }
 
+/** "12 min ago" / "3 h ago" from an ISO time. */
 export function ago(iso: string | undefined) {
   if (!iso) return '–';
   const min = Math.max(0, Math.round((Date.now() - Date.parse(iso)) / 60000));
@@ -70,6 +68,7 @@ export function ago(iso: string | undefined) {
   return `${Math.floor(h / 24)} d ago`;
 }
 
+/** Minutes as "45 min" / "3 h 45 min". */
 export function duration(min: number) {
   const h = Math.floor(min / 60);
   const m = Math.round(min % 60);
@@ -259,98 +258,6 @@ export function DepartureRow({ onEdit }: { onEdit: () => void }) {
   );
 }
 
-export function CarMain({ open }: { open: (v: SubView) => void }) {
-  const call = useCall();
-  const cmd = useCarCommand();
-  const { car_image } = useConfig();
-  const range = useNumber(C.range);
-  const battery = useNumber(C.battery);
-  const charging = useEntity(C.charging)?.state === 'on';
-  const plugged = useEntity(C.plugged)?.state === 'on';
-  const chargeMin = useNumber(C.chargeDuration);
-  const updated = useStateValue(C.lastUpdated);
-  const locked = useStateValue(C.lock) !== 'unlocked';
-  const climateOn = useEntity(C.climate)?.state === 'on';
-  const alerts = useCarAlerts();
-  const worst = alerts.some((a) => a.level === 'alert') ? 'alert' : 'warn';
-
-  const chargeLine = charging
-    ? { t: `Charging${chargeMin ? ` · ${duration(chargeMin)} left` : ''}`, color: c.textSoft }
-    : { t: plugged ? 'Plugged in' : 'Not charging', color: c.label };
-
-  return (
-    <div className="appear" style={{ display: 'flex', flexDirection: 'column', gap: space.gap, flex: 1, minHeight: 0 }}>
-      <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', gap: space.gap }}>
-        <Area style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flex: 'none' }}>
-          <div style={{ display: 'flex', flexDirection: 'column' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: space.iconText, fontSize: 13, color: c.label }}>
-              <Icon path={mdiMapMarkerDistance} />
-              Range
-            </div>
-            <div style={{ marginTop: 2, fontSize: 32, fontWeight: 600, letterSpacing: -1, lineHeight: 1.1 }}>
-              {range === undefined ? '–' : Math.round(range)}
-              <span className="unit" style={{ fontSize: 16 }}>
-                km
-              </span>
-            </div>
-            {alerts.length > 0 && (
-              <div style={{ marginTop: 8 }}>
-                <Chip level={worst} onClick={() => open('carMore')} trailing={<Icon path={mdiChevronRight} color="currentColor" />}>
-                  {alerts.length} alert{alerts.length === 1 ? '' : 's'}
-                </Chip>
-              </div>
-            )}
-          </div>
-          <div style={{ textAlign: 'right', display: 'flex', flexDirection: 'column', gap: 2, fontSize: 13, color: c.label }}>
-            <div>
-              Battery <span style={{ color: c.textSoft }}>{battery === undefined ? '–' : `${Math.round(battery)} %`}</span>
-            </div>
-            <div style={{ color: chargeLine.color }}>{chargeLine.t}</div>
-            <div>
-              Updated <span style={{ color: c.textSoft }}>{ago(updated)}</span>
-            </div>
-          </div>
-        </Area>
-        <Area style={{ flex: 1, minHeight: 0, position: 'relative', overflow: 'hidden', padding: 0 }}>
-          {car_image ? (
-            // Centred in its area with an 8 % margin
-            <img
-              src={car_image}
-              alt="Car"
-              style={{ position: 'absolute', inset: '8%', width: '84%', height: '84%', objectFit: 'contain', objectPosition: 'center' }}
-            />
-          ) : (
-            <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-              <Icon path={mdiCarElectric} size={96} color={c.ring} />
-            </div>
-          )}
-        </Area>
-      </div>
-      <DepartureRow onEdit={() => open('departure')} />
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: space.gap, flex: 'none' }}>
-        {locked ? (
-          // Unlock goes through the PIN pad; the pad itself marks the command as sent
-          <Button disabled={cmd.busy('lock')} onClick={() => open('pin')} style={cmd.busy('lock') ? { color: c.textSoft } : undefined}>
-            {cmd.status('lock') === 'sent' ? <Icon path={mdiCheck} color={c.green} /> : <Icon path={mdiLockOpenVariantOutline} color={c.textSoft} />}
-            {cmd.status('lock') === 'sent' ? 'Sent' : cmd.status('lock') === 'sending' ? 'Sending…' : 'Unlock'}
-          </Button>
-        ) : (
-          <CmdButton k="lock" cmd={cmd} icon={mdiLockOutline} onClick={() => call('lock.lock', C.lock)}>
-            Lock
-          </CmdButton>
-        )}
-        <CmdButton k="climate" cmd={cmd} kind={climateOn ? 'on' : 'default'} icon={mdiFan} onClick={() => call(climateOn ? 'switch.turn_off' : 'switch.turn_on', C.climate)}>
-          Climate
-        </CmdButton>
-        <Button onClick={() => open('carMore')} style={{ gap: 2, paddingLeft: 6 }}>
-          More
-          <Icon path={mdiChevronRight} color={c.textSoft} />
-        </Button>
-      </div>
-    </div>
-  );
-}
-
 /* ---------- More ---------- */
 
 function doorsAndWarnings(hass: Hass): { text: string; level?: Level } {
@@ -384,7 +291,8 @@ function location(hass: Hass) {
   return geo.length >= 2 ? `${geo[1]} ${geo[0]}` : geo[0] || '–';
 }
 
-export function CarMore({ onDeparture }: { onBack?: () => void; onDeparture?: () => void }) {
+/** Car › More: status tiles (refresh in the Updated tile), charge limits and the departure row. */
+export function CarMore({ onDeparture }: { onDeparture?: () => void }) {
   const hass = useHass();
   const call = useCall();
   const cmd = useCarCommand();
@@ -420,7 +328,7 @@ export function CarMore({ onDeparture }: { onBack?: () => void; onDeparture?: ()
     { k: 'Updated', icon: mdiClockOutline, v: ago(updated) },
     { k: 'Location', icon: mdiMapMarkerOutline, v: location(hass) },
     { k: 'Doors & warnings', icon: mdiCarDoor, v: dw.text, color: levelC(dw.level) },
-    { k: '12V', icon: mdiBatteryHigh, v: v12 === undefined ? '–' : `${Math.round(v12)} %`, color: levelC(v12Level) },
+    { k: '12V battery', icon: mdiBatteryHigh, v: v12 === undefined ? '–' : `${Math.round(v12)} %`, color: levelC(v12Level) },
   ];
   const limits = [
     { name: 'AC limit', id: C.acLimit },
@@ -434,47 +342,49 @@ export function CarMore({ onDeparture }: { onBack?: () => void; onDeparture?: ()
             {a.text}
           </Strip>
         ))}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: space.gap, flex: 'none' }}>
+        {/* Status: small label over the value, the icon (or the refresh button) on the right — compact, like the AC sheet */}
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 8, flex: 'none' }}>
           {stats.map((s) => (
-            <Area key={s.k} style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: 4 }}>
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                {/* The Updated tile's icon slot is the refresh button */}
-                {s.k === 'Updated' ? <RefreshButton cmd={cmd} onClick={() => call('button.press', C.forceRefresh)} /> : <Icon path={s.icon} />}
-                <span style={{ fontSize: 13, color: c.label }}>{s.k}</span>
+            <div key={s.k} style={{ background: c.area, borderRadius: 14, padding: '8px 8px 8px 12px', minHeight: 56, boxSizing: 'border-box', display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <div className="ellipsis" style={{ fontSize: 12, color: c.label }}>{s.k}</div>
+                <div className="ellipsis" style={{ fontSize: 16, fontWeight: 600, lineHeight: 1.3, color: s.color ?? c.text }}>
+                  {s.v}
+                </div>
               </div>
-              <div className="ellipsis" style={{ fontSize: 22, fontWeight: 500, lineHeight: 1.2, color: s.color ?? c.text }}>
-                {s.v}
-              </div>
-            </Area>
+              {s.k === 'Updated' ? <RefreshButton cmd={cmd} onClick={() => call('button.press', C.forceRefresh)} /> : <Icon path={s.icon} size={20} color={c.icon} style={{ marginRight: 6 }} />}
+            </div>
           ))}
         </div>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: space.gap, flex: 'none' }}>
-          {limits.map((l) => {
-            const v = pendingLimit[l.id] ?? Number(hass.states[l.id]?.state);
-            const st = cmd.status(l.id);
-            const set = (d: number) => Number.isFinite(v) && !st && setPendingLimit((p) => ({ ...p, [l.id]: Math.min(100, Math.max(50, v + d * 10)) }));
-            return (
-              <Area key={l.id} style={{ height: 64, display: 'flex', alignItems: 'center', gap: 6, padding: '0 12px' }}>
-                <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
-                  <span style={{ fontSize: 13, color: st === 'failed' ? c.red : st === 'sent' ? c.green : c.label }}>
-                    {l.name}
-                    {pendingLimit[l.id] !== undefined ? ' · saving…' : st === 'sending' ? ' · sending…' : st === 'sent' ? ' · sent' : st === 'failed' ? ' · failed' : ''}
-                  </span>
-                  <span style={{ fontSize: 22, fontWeight: 500, lineHeight: 1.2 }}>
-                    {Number.isFinite(v) ? v : '–'}
-                    <span className="unit">%</span>
-                  </span>
-                </span>
-                <Button inArea disabled={!!st} label={`Lower ${l.name}`} onClick={() => set(-1)} style={{ width: 40 }}>
-                  <Icon path={mdiMinus} color={c.textSoft} />
-                </Button>
-                <Button inArea disabled={!!st} label={`Raise ${l.name}`} onClick={() => set(1)} style={{ width: 40 }}>
-                  <Icon path={mdiPlus} color={c.textSoft} />
-                </Button>
-              </Area>
-            );
-          })}
-        </div>
+        {/* Charge limits: − / value / + rows, like the AC's target temperature */}
+        <div style={{ fontSize: 13, color: c.label, marginTop: 2 }}>Charge limits</div>
+        {limits.map((l) => {
+          const v = pendingLimit[l.id] ?? Number(hass.states[l.id]?.state);
+          const st = cmd.status(l.id);
+          const set = (d: number) => Number.isFinite(v) && !st && setPendingLimit((p) => ({ ...p, [l.id]: Math.min(100, Math.max(50, v + d * 10)) }));
+          const state = pendingLimit[l.id] !== undefined ? 'saving…' : st === 'sending' ? 'sending…' : st === 'sent' ? 'sent' : st === 'failed' ? 'failed' : '';
+          return (
+            <div key={l.id} style={{ display: 'grid', gridTemplateColumns: '64px minmax(0, 1fr) 64px', alignItems: 'center', gap: 8, flex: 'none' }}>
+              <PBtn disabled={!!st} label={`Lower ${l.name}`} onClick={() => set(-1)} style={{ height: 48 }}>
+                <Icon path={mdiMinus} size={20} color={c.textSoft} />
+              </PBtn>
+              <div style={{ textAlign: 'center', minWidth: 0 }}>
+                <div className="ellipsis" style={{ fontSize: 12, color: st === 'failed' ? c.red : st === 'sent' ? c.green : c.label }}>
+                  {l.name}
+                  {state && ` · ${state}`}
+                </div>
+                <div style={{ fontSize: 24, fontWeight: 600, lineHeight: 1.15, fontVariantNumeric: 'tabular-nums' }}>
+                  {Number.isFinite(v) ? v : '–'}
+                  <span className="unit">%</span>
+                </div>
+              </div>
+              <PBtn disabled={!!st} label={`Raise ${l.name}`} onClick={() => set(1)} style={{ height: 48 }}>
+                <Icon path={mdiPlus} size={20} color={c.textSoft} />
+              </PBtn>
+            </div>
+          );
+        })}
+        {onDeparture && <div style={{ fontSize: 13, color: c.label, marginTop: 2 }}>Scheduled departure</div>}
         {onDeparture && <DepartureRow onEdit={onDeparture} />}
       </div>
     </div>
@@ -489,7 +399,7 @@ function RefreshButton({ cmd, onClick }: { cmd: ReturnType<typeof useCarCommand>
       onClick={() => cmd.run('refresh', onClick)}
       disabled={!!st}
       aria-label="Refresh car data"
-      style={{ width: 32, height: 32, margin: '-6px 0 -6px -6px', flex: 'none', borderRadius: 10, background: c.controlInArea, display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+      style={{ width: 40, height: 40, flex: 'none', borderRadius: 12, background: c.controlInArea, display: 'flex', alignItems: 'center', justifyContent: 'center' }}
     >
       <Icon
         path={st === 'sent' ? mdiCheck : st === 'failed' ? mdiAlertCircleOutline : mdiRefresh}
@@ -507,6 +417,7 @@ function RefreshButton({ cmd, onClick }: { cmd: ReturnType<typeof useCarCommand>
 let wrongTries = 0;
 let lockedUntil = 0;
 
+/** PIN pad for unlocking: the PIN is checked by script.unlock_car in HA, never here. */
 export function PinPad({ onDone }: { onDone: () => void }) {
   const hass = useHass();
   const cmd = useCarCommand();

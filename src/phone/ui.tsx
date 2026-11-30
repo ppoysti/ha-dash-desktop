@@ -22,6 +22,7 @@ export const P = {
 /** Big numbers: tabular digits, slightly tight. */
 export const num: CSSProperties = { fontVariantNumeric: 'tabular-nums', letterSpacing: -0.5 };
 
+/** A card: radius 22, padding 16, hairline border. `onClick` gets the raw event (taps on empty space). */
 export function PCard({ children, style, className, onClick }: { children: ReactNode; style?: CSSProperties; className?: string; onClick?: (e: React.MouseEvent<HTMLElement>) => void }) {
   return (
     <section

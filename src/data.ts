@@ -5,10 +5,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { useHass, type Hass } from './hass';
 
-/** Run `load` now and every `everyMs`; keeps the last good value. `deps` restart it. */
 // Last result per cache key, so a sheet that mounts later (e.g. the wall's price chart) draws at once instead of fetching first
 const polledCache = new Map<string, { v: unknown; at: number }>();
 
+/**
+ * Run `load` now and every `everyMs`, keeping the last good value; `deps` restart it. With a
+ * `cacheKey`, the result is shared between instances so a view mounted later draws at once.
+ */
 export function usePolled<T>(load: (hass: Hass) => Promise<T>, everyMs: number, deps: unknown[] = [], cacheKey?: string): T | undefined {
   const hass = useHass();
   // `hass` is a new object on every state change; read the latest one through a ref so the

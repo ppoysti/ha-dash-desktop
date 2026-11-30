@@ -236,4 +236,5 @@ export function resolveConfig(raw: Partial<DashConfig> | undefined): DashConfig 
 }
 
 export const ConfigContext = createContext<DashConfig>(exampleConfig);
+/** The resolved card settings (YAML merged over the defaults). */
 export const useConfig = () => useContext(ConfigContext);

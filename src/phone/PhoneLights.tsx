@@ -13,6 +13,7 @@ import { useConfig } from '../config';
 import { useHass } from '../hass';
 import { TRANSITION, setPower, toLight, type Light } from '../sections/Lights';
 
+/** Phone › Lights tab: All lights off, then one card per room. */
 export function PhoneLights() {
   const hass = useHass();
   const { lights: rooms, fallback_light } = useConfig();

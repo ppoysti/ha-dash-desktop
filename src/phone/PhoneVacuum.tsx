@@ -106,14 +106,16 @@ export function PhoneVacuum({ wall = false, resetKey = 0, style }: { wall?: bool
       {wall && idle && (
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 8 }}>
           {/* It always vacuums; Mop is an on/off extra (on = vacuum & mop) */}
-          <PBtn on={mode === 'vac_and_mop'} pressed={mode === 'vac_and_mop'} onClick={() => setMode(mode === 'vac_and_mop' ? 'vacuum' : 'vac_and_mop')} label="Mop as well">
-            <Icon path={mode === 'vac_and_mop' ? mdiWater : mdiWaterOutline} size={20} color={mode === 'vac_and_mop' ? c.onSelected : c.textSoft} />
+          <PBtn on={mode === 'vac_and_mop'} pressed={mode === 'vac_and_mop'} onClick={() => setMode(mode === 'vac_and_mop' ? 'vacuum' : 'vac_and_mop')} label="Mop as well" style={{ gap: 3, padding: '0 2px' }}>
+            {/* Icon left of the word, balanced by an empty slot on the right so the word itself is centred (same on Clean) */}
+            <Icon path={mode === 'vac_and_mop' ? mdiWater : mdiWaterOutline} size={18} color={mode === 'vac_and_mop' ? c.onSelected : c.textSoft} />
             Mop
+            <span aria-hidden style={{ width: 18, flex: 'none' }} />
           </PBtn>
-          <PBtn accent disabled={!n} onClick={actions.clean} style={{ gridColumn: 'span 3' }}>
+          <PBtn accent disabled={!n} onClick={actions.clean} style={{ gridColumn: 'span 3', gap: 3 }}>
             <Icon path={mdiPlay} size={18} color={!n ? c.disabled : c.onSelected} />
             <span style={num}>{n === rooms.length ? (mode === 'vac_and_mop' ? 'Vacuum & mop all' : 'Vacuum all') : n ? `${mode === 'vac_and_mop' ? 'Vacuum & mop' : 'Vacuum'} ${n} room${n === 1 ? '' : 's'}` : 'Pick rooms'}</span>
-            <span aria-hidden style={{ width: 18, flex: 'none' }} /* balances the play icon so the text itself is centred */ />
+            <span aria-hidden style={{ width: 18, flex: 'none' }} />
           </PBtn>
         </div>
       )}

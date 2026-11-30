@@ -51,6 +51,7 @@ function StatusCard() {
   );
 }
 
+/** Phone › Status tab: the status card, then the maintenance sections as cards. */
 export function PhoneStatus() {
   return <Maintenance header={<StatusCard />} page />;
 }

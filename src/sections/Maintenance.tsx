@@ -1,5 +1,5 @@
 /**
- * Maintenance (wrench in the right panel): one place for the house's health — backup, offline
+ * Maintenance (System status sheet on the wall, Status tab on the phone): one place for the house's health — backup, offline
  * devices, the leak sensor, batteries, upkeep and available updates. useMaintenance() also feeds
  * the wrench dot. Rules: decisions log → Alert system and Sections → Maintenance.
  */

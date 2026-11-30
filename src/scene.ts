@@ -1,8 +1,8 @@
 /**
  * Weather scenes (concept canvas "HA Dash – Sleek concept", board "Weather scenes", 30 Nov).
  * One picture per weather group, day and night; the ground is snowy below 0 °C. Used as the phone
- * header (only the 32 px horizon strip is drawn here; the sky is a CSS fade) and, later, behind the
- * wall clock (360 × 272).
+ * header (only the 32 px horizon strip is drawn here; the sky is a CSS fade) and behind the wall
+ * clock (360 × 272).
  *
  * Rule: nothing busy behind text. Sky is plain; sun, moon, clouds, rain, snow and lightning go only
  * in the art areas (wall: right of the clock + the landscape; phone: the horizon strip).
@@ -47,6 +47,7 @@ export const SKY: Record<SceneGroup, [string, string]> = {
 };
 
 const hex = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+/** Mix two #rrggbb colours: t = 0 → a, 1 → b. */
 export const mixHex = (a: string, b: string, t: number) =>
   '#' + hex(a).map((x, i) => Math.round(x + (hex(b)[i] - x) * t).toString(16).padStart(2, '0')).join('');
 

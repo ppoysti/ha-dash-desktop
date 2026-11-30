@@ -15,6 +15,7 @@ import { CardHead, lbl, num, P, PBtn, PCard } from '../phone/ui';
 
 const C = E.car;
 
+/** Car card: range, charging state, battery bar, Unlock (PIN) / Lock, Climate and More. */
 export function CarCard({ open }: { open: (v: SubView) => void }) {
   const call = useCall();
   const cmd = useCarCommand();
@@ -175,6 +176,7 @@ const QUICK: [string, string, string][] = [
   ['auto', 'Auto', mdiThermostatAuto],
 ];
 
+/** AC card: header, power, − / target / +, Heat / Cool / Auto and More (the full AC sheet). */
 export function AcCard({ onMore }: { onMore: () => void }) {
   const call = useCall();
   const { on, a, mode, stateWord, stateColour, settings } = useAc();

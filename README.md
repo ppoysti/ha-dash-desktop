@@ -46,14 +46,16 @@ kiosk_mode:
 ## Layout of the code
 
 - `src/card.tsx` — the `ha-dash-card` custom element (shadow DOM, receives `hass`)
-- `src/App.tsx` — the screen grid, plus what spans sections (offline dimming, auto-return, tab dots, leak banner)
+- `src/App.tsx` — the wall: screen grid, sheets, plus what spans sections (offline dimming, auto-return, leak banner)
+- `src/wall/` — the wall's cards: clock/outdoor/indoor/electricity (WallLeft), car + AC (WallRight), lights row + room panel (WallLights)
+- `src/phone/` — the phone layout (header, tab bar, Lights / Climate / Vacuum / Status tabs) and the shared Nordic Night building blocks in `phone/ui.tsx` (PCard, PBtn, Badge, CardHead), also used by the wall
+- `src/sections/` — data and logic shared by wall and phone (car, AC, vacuum, maintenance, calendar, lights, price, weather); each file starts with a short comment on what it holds
+- `src/scene.ts` — the weather pictures (clock card, phone header)
 - `src/hass.ts` — `hass` typing and hooks for reading entities and calling actions
-- `src/data.ts` — data that isn't in `hass.states`: history, forecasts, Nord Pool prices
+- `src/data.ts` — data that isn't in `hass.states`: history, forecasts, Nord Pool prices (polled, cached)
 - `src/entities.ts` — device entity ids (nothing personal)
 - `src/config.ts` — personal settings schema + neutral defaults
-- `src/tokens.ts` — design tokens (colours, spacing, type)
-- `src/ui/` — shared building blocks (Card, Area, Header, Button, Segmented, Strip, Chip…)
-- `src/phone/` — the phone layout (tab bar; its own Lights and Climate tabs, the wall's Vacuum and Maintenance)
-- `src/sections/` — one file per dashboard section (each starts with a short comment on what it shows)
+- `src/tokens.ts` — design tokens (palette incl. the muted-forest phone/wall palette, spacing, type)
+- `src/ui/` — older shared pieces still in use (Icon, HaIcon, Card, Area, Button, Strip, Chip, Dot) and the bar chart
 - `src/editor/` — the settings form HA shows under "Edit card" (schema, labels, YAML ⇄ form conversion)
 - `src/dev/` — dev harness and mock `hass` (not part of the build)

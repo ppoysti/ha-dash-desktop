@@ -35,6 +35,7 @@ export interface Hass {
 
 export const HassContext = createContext<Hass | null>(null);
 
+/** The current `hass` object (re-renders on every state change). */
 export function useHass(): Hass {
   const hass = useContext(HassContext);
   if (!hass) throw new Error('useHass used outside HassContext');
@@ -60,10 +61,6 @@ export function useNumber(entityId: string): number | undefined {
   if (s === undefined) return undefined;
   const n = Number(s);
   return Number.isFinite(n) ? n : undefined;
-}
-
-export function isOn(e: HassEntity | undefined): boolean {
-  return e?.state === 'on';
 }
 
 /** Shorthand for hass.callService with an entity target. */

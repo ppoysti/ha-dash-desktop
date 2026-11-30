@@ -1,4 +1,4 @@
-/** The bar chart used by weather, price and the Climate rows. */
+/** The bar chart used by the wall's electricity price sheet. */
 import { alpha, c } from '../tokens';
 
 export interface Bar {
