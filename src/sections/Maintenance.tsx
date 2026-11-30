@@ -101,7 +101,9 @@ export function useMaintenance() {
     bat: worst(bat.map((b) => b.level)),
     upk: worst(upk.map((u) => u.level)),
   };
-  const issues = [levels.backup, levels.off, levels.safe, levels.bat, levels.upk].filter(Boolean).length;
+  // Every problem item counts on its own: 3 offline devices + 1 low battery = 4 issues
+  const issues =
+    (levels.backup ? 1 : 0) + off.length + (leakWet ? 1 : 0) + bat.filter((b) => b.level).length + upk.filter((u) => u.level).length;
   const overall = worst(Object.values(levels));
   return { upd, off, leakWet, bat, upk, levels, issues, overall, backupTime, backupOld };
 }
