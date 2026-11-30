@@ -12,7 +12,7 @@ import { useEntity } from '../hass';
 const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
 /** Current time, re-rendered every `intervalMs`. */
-function useNow(intervalMs = 1000) {
+export function useNow(intervalMs = 1000) {
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
     const id = setInterval(() => setNow(new Date()), intervalMs);
@@ -26,7 +26,7 @@ function useNow(intervalMs = 1000) {
  * (whatever font the device really uses) and scales to the available width. Re-measures
  * when the area resizes and once web fonts have loaded.
  */
-function useClockSize() {
+export function useClockSize(maxFrac = 0.98) {
   const ref = useRef<HTMLDivElement>(null);
   const probe = useRef<HTMLSpanElement>(null);
   const [px, setPx] = useState(87);
@@ -39,7 +39,7 @@ function useClockSize() {
       const avail = el.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
       const at100 = pr.getBoundingClientRect().width; // probe is rendered at 100 px
       if (!avail || !at100) return;
-      setPx(Math.max(48, Math.min(110, Math.floor((100 * avail * 0.98) / at100))));
+      setPx(Math.max(48, Math.min(110, Math.floor((100 * avail * maxFrac) / at100))));
     };
     const ro = new ResizeObserver(measure);
     ro.observe(el);
@@ -120,7 +120,7 @@ export function Clock({ offlineSince }: { offlineSince?: number }) {
 }
 
 /** Person avatar: profile picture with a ring in the person's colour; badge = home (check) / away (arrow). */
-function Avatar({ person }: { person: PersonConfig }) {
+export function Avatar({ person, size = 40 }: { person: PersonConfig; size?: number }) {
   const e = useEntity(person.entity);
   const home = e?.state === 'home';
   const picture: string | undefined = e?.attributes.entity_picture; // live: changing the profile picture updates the wall
@@ -130,8 +130,8 @@ function Avatar({ person }: { person: PersonConfig }) {
       title={`${person.name} – ${home ? 'home' : 'away'}`}
       style={{
         position: 'relative',
-        width: 40,
-        height: 40,
+        width: size,
+        height: size,
         borderRadius: '50%',
         border: `2px solid ${home ? colour : alpha(colour, 40)}`,
         background: home ? c.avatar : c.dim,

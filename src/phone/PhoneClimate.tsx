@@ -12,7 +12,7 @@ import { useCall, useEntity, useNumber } from '../hass';
 import { useDailyForecast, useHourlyForecast } from '../data';
 import { CONDITION, conditionIcon, fmtTemp, toMs } from '../sections/Weather';
 import { FANS, PRESETS, SWINGS, useAc } from '../sections/Climate';
-import { Badge, lbl, num, P, PCard } from './ui';
+import { Badge, lbl, num, P, PBtn, PCard } from './ui';
 import { useIsNight } from '../scene';
 
 export function PhoneClimate() {
@@ -163,7 +163,7 @@ const MODE_BUTTONS: [string, string, string][] = [
   ['fan_only', 'Fan', mdiFan],
 ];
 
-function Ac() {
+export function Ac({ onClose, style }: { onClose?: () => void; style?: React.CSSProperties } = {}) {
   const call = useCall();
   const { on, a, mode } = useAc();
   const target: number | undefined = a.temperature;
@@ -180,7 +180,7 @@ function Ac() {
   const big = { height: 52, borderRadius: P.btn, background: c.area, display: 'flex', alignItems: 'center', justifyContent: 'center' } as const;
 
   return (
-    <PCard>
+    <PCard style={style}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
         <Badge>
           <Icon path={mdiAirConditioner} size={20} color={on ? c.text : c.icon} />
@@ -197,6 +197,11 @@ function Ac() {
         >
           <Icon path={mdiPower} size={22} color={on ? c.onSelected : c.textSoft} />
         </button>
+        {onClose && (
+          <PBtn onClick={onClose} style={{ width: 88, flex: 'none' }}>
+            Close
+          </PBtn>
+        )}
       </div>
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: P.gap, opacity: on ? 1 : 0.45, transition: 'opacity 150ms ease-out' }}>

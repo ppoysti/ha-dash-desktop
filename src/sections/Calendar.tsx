@@ -3,8 +3,10 @@
  * Layout rules: decisions log → Sections → Calendar.
  */
 import { mdiFlagVariantOutline } from '@mdi/js';
-import { Card, Icon } from '../ui';
-import { c, identity, space } from '../tokens';
+import { Icon } from '../ui';
+import { num, PCard } from '../phone/ui';
+import { Avatar } from './Clock';
+import { c, identity } from '../tokens';
 import { useConfig, type DashConfig } from '../config';
 import { callWithResponse, usePolled } from '../data';
 import { useHass, type Hass } from '../hass';
@@ -133,6 +135,34 @@ const hhmm = (t: number) => {
   return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 };
 
+/** People along the calendar header: avatar ring in the person's colour, name and Home / Away. */
+function People() {
+  const { people } = useConfig();
+  const hass = useHass();
+  return (
+    <div style={{ display: 'flex', gap: 12, minWidth: 0 }}>
+      {people.map((p) => {
+        const home = hass.states[p.entity]?.state === 'home';
+        return (
+          <div key={p.entity} style={{ display: 'flex', alignItems: 'center', gap: 8, opacity: home ? 1 : 0.6, minWidth: 0 }}>
+            <Avatar person={p} size={32} />
+            <div style={{ lineHeight: 1.2, minWidth: 0 }}>
+              <div className="ellipsis" style={{ fontSize: 13, fontWeight: 600 }}>
+                {p.name}
+              </div>
+              <div style={{ fontSize: 12, color: home ? identity[p.color] : c.label }}>{home ? 'Home' : 'Away'}</div>
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+/**
+ * Calendar card ("This week", concept board Main, 30 Nov): people in the header, then one row per
+ * day — weekday and date on the left, events with the people's colour dots and the time.
+ */
 export function Calendar() {
   const cfg = useConfig();
   const data = useEvents(cfg);
@@ -140,30 +170,30 @@ export function Calendar() {
   const now = Date.now();
 
   return (
-    <Card style={{ padding: `${space.gap}px ${space.gap}px 0`, gap: 0 }}>
+    <PCard style={{ flex: 1, minHeight: 0, gap: 6 }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, paddingBottom: 6, flex: 'none' }}>
+        <div style={{ fontSize: 20, fontWeight: 600, whiteSpace: 'nowrap' }}>This week</div>
+        <People />
+      </div>
       <div className="scroll" style={{ flex: 1, minHeight: 0 }}>
         {days.map((day, i) => {
           const isToday = i === 0;
           const wd = i === 0 ? 'Today' : i === 1 ? 'Tomorrow' : WD[day.date.getDay()];
           const empty = day.events.length === 0 && day.holidays.length === 0;
           return (
-            <div key={day.date.getTime()} style={{ display: 'flex', gap: space.gap, padding: space.gap, background: c.area, borderRadius: 12, marginBottom: space.gap }}>
-              <div style={{ width: 64, flex: 'none', textAlign: 'center', paddingTop: 2 }}>
-                <div style={{ fontSize: 13, color: isToday ? c.text : c.icon }}>{wd}</div>
-                <div style={{ fontSize: 22, fontWeight: 500, color: isToday ? c.text : c.label, lineHeight: 1.2 }}>{day.date.getDate()}</div>
-                {isToday && <i aria-label="Today" style={{ display: 'block', width: 7, height: 7, borderRadius: '50%', background: c.text, margin: '4px auto 0' }} />}
+            <div key={day.date.getTime()} style={{ display: 'flex', gap: 14, padding: '10px 0', borderTop: `1px solid ${c.hairline}` }}>
+              <div style={{ width: 64, flex: 'none' }}>
+                <div style={{ fontSize: 12, fontWeight: 600, color: isToday ? c.green : c.label }}>{wd}</div>
+                <div style={{ fontSize: 24, fontWeight: 600, lineHeight: 1.1, color: isToday ? c.text : c.textSoft, ...num }}>{day.date.getDate()}</div>
               </div>
-              <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
+              <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 6, justifyContent: 'center' }}>
                 {day.holidays.map((h) => (
-                  <div
-                    key={h}
-                    style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13, fontWeight: 500, color: c.lightBlue, border: `1px solid ${c.blue}`, borderRadius: 8, padding: '5px 7px', margin: '2px 0 4px' }}
-                  >
-                    <Icon path={mdiFlagVariantOutline} size={14} color={c.blue} />
+                  <div key={h} style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 14, color: c.lightBlue }}>
+                    <Icon path={mdiFlagVariantOutline} size={14} color={c.lightBlue} />
                     <span className="ellipsis">{h}</span>
                   </div>
                 ))}
-                {empty && <div style={{ display: 'flex', alignItems: 'center', flex: 1, fontSize: 14, color: c.icon }}>No events</div>}
+                {empty && <div style={{ fontSize: 14, color: c.disabled }}>No events</div>}
                 {day.events.map((e) => (
                   <EventRow key={`${e.title}-${e.start}-${e.allDay}`} e={e} past={isToday && !e.allDay && e.end <= now} /* today's finished events fade */ />
                 ))}
@@ -172,59 +202,22 @@ export function Calendar() {
           );
         })}
       </div>
-    </Card>
+    </PCard>
   );
 }
 
 function EventRow({ e, past }: { e: DayEvent; past: boolean }) {
-  const border = e.allDay ? `1px solid ${e.who.length === 1 ? e.who[0].colour : c.icon}` : 'none';
-  const shown = e.who.slice(0, 2);
-  const extra = e.who.length - shown.length;
   return (
-    <div
-      style={{
-        opacity: past ? 0.3 : 1,
-        display: 'flex',
-        alignItems: 'center',
-        gap: 10,
-        minHeight: 30,
-        padding: e.allDay ? '2px 7px' : '3px 0',
-        margin: e.allDay ? '2px 0 4px' : 0,
-        border,
-        borderRadius: 8,
-        transition: 'opacity 150ms ease-out',
-      }}
-    >
-      <div style={{ width: 46, flex: 'none', fontSize: 13, color: c.label, whiteSpace: 'nowrap' }}>{e.allDay ? 'All day' : hhmm(e.start)}</div>
-      <div className="clamp2" style={{ flex: 1, minWidth: 0, fontSize: 14, fontWeight: 400, lineHeight: 1.35 }}>
-        {e.title}
-      </div>
-      <div style={{ display: 'flex', flex: 'none', paddingLeft: 4 }}>
-        {shown.map((w) => (
-          <span
-            key={w.name}
-            title={w.name}
-            style={{
-              width: 24,
-              height: 24,
-              borderRadius: '50%',
-              marginLeft: -5,
-              border: w.picture ? `1.5px solid ${w.colour}` : `2px solid ${c.area}`,
-              background: w.colour,
-              color: c.onSelected,
-              fontSize: 11,
-              fontWeight: 700,
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              overflow: 'hidden',
-            }}
-          >
-            {w.picture ? <img src={w.picture} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: '50%' }} /> : w.name.charAt(0)}
-          </span>
+    <div style={{ opacity: past ? 0.35 : 1, display: 'flex', alignItems: 'center', gap: 10, fontSize: 14, minHeight: 20, transition: 'opacity 150ms ease-out' }}>
+      <span title={e.who.map((w) => w.name).join(', ')} style={{ width: 14, flex: 'none', display: 'flex', justifyContent: 'flex-end' }}>
+        {e.who.slice(0, 3).map((w) => (
+          <span key={w.name} style={{ width: 10, height: 10, borderRadius: '50%', flex: 'none', border: `2px solid ${c.card}`, boxSizing: 'content-box', marginLeft: -5, background: w.colour }} />
         ))}
-        {extra > 0 && <span style={{ fontSize: 11, color: c.label, marginLeft: 4, alignSelf: 'center' }}>+{extra}</span>}
-      </div>
+      </span>
+      <span className="ellipsis" style={{ flex: 1, minWidth: 0, color: c.text }}>
+        {e.title}
+      </span>
+      <span style={{ fontSize: 12, color: c.label, flex: 'none', ...num, letterSpacing: 0 }}>{e.allDay ? 'All day' : hhmm(e.start)}</span>
     </div>
   );
 }

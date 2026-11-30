@@ -31,14 +31,18 @@ function tileLook(kind: RoomKind, col: string) {
   }
 }
 
-export function PhoneVacuum() {
+/**
+ * Also the wall's vacuum card (`wall`): four tile columns, no hint line, and the mode and
+ * Clean buttons in one row (concept board Main, 30 Nov).
+ */
+export function PhoneVacuum({ wall = false, resetKey = 0, style }: { wall?: boolean; resetKey?: number; style?: React.CSSProperties } = {}) {
   const hass = useHass();
-  const v = useVacuumView(0);
+  const v = useVacuumView(resetKey);
   const { rooms, toggle, n, state, alerts, idle, roomKind, meta, word, wordColour, hint, mode, setMode, actions } = v;
 
   return (
     // Fills the tab: the room tiles take whatever height is left
-    <PCard style={{ flex: '1 0 auto' }}>
+    <PCard style={{ flex: '1 0 auto', ...(wall ? { gap: 10 } : {}), ...style }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
         <Badge>
           <Icon path={mdiRobotVacuum} size={20} color={state === 'ready' ? c.icon : wordColour} />
@@ -57,8 +61,18 @@ export function PhoneVacuum() {
         </Strip>
       ))}
 
-      <div style={lbl}>{hint}</div>
-      <div style={{ flex: '1 0 auto', display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gridAutoRows: 'minmax(84px, 1fr)', gap: 8 }}>
+      {!wall && <div style={lbl}>{hint}</div>}
+      <div
+        style={{
+          flex: wall ? '1 1 0' : '1 0 auto',
+          minHeight: 0,
+          display: 'grid',
+          gridTemplateColumns: `repeat(${wall ? 4 : 2}, minmax(0, 1fr))`,
+          gridAutoRows: wall ? 'minmax(68px, 1fr)' : 'minmax(84px, 1fr)',
+          gap: 8,
+          overflow: wall ? 'auto' : undefined,
+        }}
+      >
         {rooms.map((r) => {
           const { kind, sub } = roomKind(r);
           const l = tileLook(kind, identity[r.color]);
@@ -71,11 +85,12 @@ export function PhoneVacuum() {
               aria-label={r.name}
               style={{
                 height: '100%',
-                minHeight: 84,
+                minHeight: wall ? 68 : 84,
                 borderRadius: P.tile,
                 background: c.area,
                 opacity: l.op,
-                padding: 14,
+                padding: wall ? '9px 8px 8px 10px' : 14,
+                gap: wall ? 3 : undefined,
                 display: 'flex',
                 flexDirection: 'column',
                 justifyContent: 'space-between',
@@ -86,10 +101,10 @@ export function PhoneVacuum() {
               }}
             >
               <span style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
-                <HaIcon icon={hass.areas?.[r.area]?.icon ?? undefined} fallback={mdiFloorPlan} size={26} color={l.ic} />
+                <HaIcon icon={hass.areas?.[r.area]?.icon ?? undefined} fallback={mdiFloorPlan} size={wall ? 18 : 26} color={l.ic} />
                 {mark && <span style={{ fontSize: 12, fontWeight: 600, color: state === 'paused' && kind === 'current' ? c.amber : l.stC }}>{mark}</span>}
               </span>
-              <span className="ellipsis" style={{ width: '100%', fontSize: 16, fontWeight: 600, color: l.fg }}>
+              <span className={wall ? 'clamp2' : 'ellipsis'} style={{ width: '100%', fontSize: wall ? 13 : 16, fontWeight: 600, lineHeight: wall ? 1.15 : undefined, color: l.fg }}>
                 {r.name}
               </span>
             </button>
@@ -97,6 +112,21 @@ export function PhoneVacuum() {
         })}
       </div>
 
+      {wall && idle && (
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 8 }}>
+          <PBtn on={mode === 'vacuum'} pressed={mode === 'vacuum'} onClick={() => setMode('vacuum')}>
+            Vacuum
+          </PBtn>
+          <PBtn on={mode === 'vac_and_mop'} pressed={mode === 'vac_and_mop'} onClick={() => setMode('vac_and_mop')} label="Vacuum and mop">
+            + Mop
+          </PBtn>
+          <PBtn accent disabled={!n} onClick={actions.clean} style={{ gridColumn: 'span 2' }}>
+            <span style={num}>{n === rooms.length ? 'Clean all' : n ? `Clean ${n} room${n === 1 ? '' : 's'}` : 'Pick rooms'}</span>
+          </PBtn>
+        </div>
+      )}
+
+      {!wall && (
       <div
         role="tablist"
         aria-label="Cleaning mode"
@@ -113,8 +143,9 @@ export function PhoneVacuum() {
           </PBtn>
         ))}
       </div>
+      )}
 
-      {idle ? (
+      {wall && idle ? null : idle ? (
         <PBtn accent disabled={!n} onClick={actions.clean} style={{ height: 52, fontSize: 16 }}>
           <Icon path={mdiPlay} size={20} color={c.onSelected} />
           <span style={num}>{n === rooms.length ? 'Clean all rooms' : n ? `Clean ${n} room${n === 1 ? '' : 's'}` : 'Select rooms to clean'}</span>

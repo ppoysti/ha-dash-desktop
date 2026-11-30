@@ -30,10 +30,12 @@ import { c, space, tempColour, type Level } from '../tokens';
 import { E } from '../entities';
 import { useCall, useEntity, useHass, useNumber, useStateValue, type Hass } from '../hass';
 import { useConfig, type AlertOptions } from '../config';
-import type { SubView } from './RightPanel';
 import { fmtTemp } from './Weather';
 
 const C = E.car;
+
+/** Car / AC sheets on the wall's right column. */
+export type SubView = null | 'ac' | 'carMore' | 'departure' | 'pin';
 
 /* ---------- shared car state ---------- */
 
@@ -58,7 +60,7 @@ export function useCarAlerts(): CarAlert[] {
   return out;
 }
 
-function ago(iso: string | undefined) {
+export function ago(iso: string | undefined) {
   if (!iso) return '–';
   const min = Math.max(0, Math.round((Date.now() - Date.parse(iso)) / 60000));
   if (min < 1) return 'just now';
@@ -68,7 +70,7 @@ function ago(iso: string | undefined) {
   return `${Math.floor(h / 24)} d ago`;
 }
 
-function duration(min: number) {
+export function duration(min: number) {
   const h = Math.floor(min / 60);
   const m = Math.round(min % 60);
   return h ? `${h} h ${m} min` : `${m} min`;
@@ -179,7 +181,7 @@ export function useCarCommand() {
 }
 
 /** Button for a car command: disabled while sending and for the lockout after (5 s by default), with a status label. */
-function CmdButton({
+export function CmdButton({
   k,
   cmd,
   onClick,
@@ -212,6 +214,51 @@ function CmdButton({
 
 /* ---------- Car tab ---------- */
 
+/** Departure 1: on/off, summary and the way into its settings (car tab, and the wall's Car › More). */
+export function DepartureRow({ onEdit }: { onEdit: () => void }) {
+  const call = useCall();
+  const cmd = useCarCommand();
+  const dep = useDeparture();
+  return (
+    <Area style={{ height: 64, flex: 'none', display: 'flex', alignItems: 'center', gap: 12, padding: '0 12px' }}>
+      <button
+        onClick={() => cmd.run('dep', () => call(dep.on ? 'switch.turn_off' : 'switch.turn_on', C.departure.enabled))}
+        disabled={cmd.busy('dep')}
+        aria-label="Departure 1"
+        aria-pressed={dep.on}
+        style={{ width: 44, height: 44, flex: 'none', borderRadius: 12, background: cmd.busy('dep') ? c.controlInArea : dep.on ? c.selected : c.controlInArea, display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+      >
+        <Icon
+          path={cmd.status('dep') === 'sent' ? mdiCheck : cmd.status('dep') === 'failed' ? mdiAlertCircleOutline : mdiCalendarClock}
+          size={22}
+          color={cmd.status('dep') === 'sent' ? c.green : cmd.status('dep') === 'failed' ? c.red : cmd.busy('dep') ? c.disabled : dep.on ? c.onSelected : c.icon}
+        />
+      </button>
+      <span style={{ flex: 1, minWidth: 0 }}>
+        <span style={{ display: 'block', fontSize: 15, fontWeight: 500 }}>Departure 1</span>
+        <span className="ellipsis" style={{ display: 'block', fontSize: 13, color: c.label }}>
+          {cmd.status('dep') === 'sending'
+            ? 'Sending…'
+            : cmd.status('dep') === 'sent'
+              ? 'Sent · the car confirms in a moment'
+              : cmd.status('dep') === 'failed'
+                ? 'Failed to send'
+                : dep.on
+                  ? `On · ${daysLabel(dep.days)} · ${dep.time}${dep.climate && Number.isFinite(dep.temp) ? ` · ${fmtTemp(dep.temp)} °C` : ''}`
+                  : 'Off'}
+        </span>
+      </span>
+      <button
+        onClick={onEdit}
+        aria-label="Departure 1 settings"
+        style={{ width: 44, height: 44, flex: 'none', borderRadius: 12, background: c.controlInArea, display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+      >
+        <Icon path={mdiChevronRight} size={22} color={c.textSoft} />
+      </button>
+    </Area>
+  );
+}
+
 export function CarMain({ open }: { open: (v: SubView) => void }) {
   const call = useCall();
   const cmd = useCarCommand();
@@ -225,7 +272,6 @@ export function CarMain({ open }: { open: (v: SubView) => void }) {
   const locked = useStateValue(C.lock) !== 'unlocked';
   const climateOn = useEntity(C.climate)?.state === 'on';
   const alerts = useCarAlerts();
-  const dep = useDeparture();
   const worst = alerts.some((a) => a.level === 'alert') ? 'alert' : 'warn';
 
   const chargeLine = charging
@@ -280,42 +326,7 @@ export function CarMain({ open }: { open: (v: SubView) => void }) {
           )}
         </Area>
       </div>
-      <Area style={{ height: 64, flex: 'none', display: 'flex', alignItems: 'center', gap: 12, padding: '0 12px' }}>
-        <button
-          onClick={() => cmd.run('dep', () => call(dep.on ? 'switch.turn_off' : 'switch.turn_on', C.departure.enabled))}
-          disabled={cmd.busy('dep')}
-          aria-label="Departure 1"
-          aria-pressed={dep.on}
-          style={{ width: 44, height: 44, flex: 'none', borderRadius: 12, background: cmd.busy('dep') ? c.controlInArea : dep.on ? c.selected : c.controlInArea, display: 'flex', alignItems: 'center', justifyContent: 'center' }}
-        >
-          <Icon
-            path={cmd.status('dep') === 'sent' ? mdiCheck : cmd.status('dep') === 'failed' ? mdiAlertCircleOutline : mdiCalendarClock}
-            size={22}
-            color={cmd.status('dep') === 'sent' ? c.green : cmd.status('dep') === 'failed' ? c.red : cmd.busy('dep') ? c.disabled : dep.on ? c.onSelected : c.icon}
-          />
-        </button>
-        <span style={{ flex: 1, minWidth: 0 }}>
-          <span style={{ display: 'block', fontSize: 15, fontWeight: 500 }}>Departure 1</span>
-          <span className="ellipsis" style={{ display: 'block', fontSize: 13, color: c.label }}>
-            {cmd.status('dep') === 'sending'
-              ? 'Sending…'
-              : cmd.status('dep') === 'sent'
-                ? 'Sent · the car confirms in a moment'
-                : cmd.status('dep') === 'failed'
-                  ? 'Failed to send'
-                  : dep.on
-                    ? `On · ${daysLabel(dep.days)} · ${dep.time}${dep.climate && Number.isFinite(dep.temp) ? ` · ${fmtTemp(dep.temp)} °C` : ''}`
-                    : 'Off'}
-          </span>
-        </span>
-        <button
-          onClick={() => open('departure')}
-          aria-label="Departure 1 settings"
-          style={{ width: 44, height: 44, flex: 'none', borderRadius: 12, background: c.controlInArea, display: 'flex', alignItems: 'center', justifyContent: 'center' }}
-        >
-          <Icon path={mdiChevronRight} size={22} color={c.textSoft} />
-        </button>
-      </Area>
+      <DepartureRow onEdit={() => open('departure')} />
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: space.gap, flex: 'none' }}>
         {locked ? (
           // Unlock goes through the PIN pad; the pad itself marks the command as sent
@@ -373,7 +384,7 @@ function location(hass: Hass) {
   return geo.length >= 2 ? `${geo[1]} ${geo[0]}` : geo[0] || '–';
 }
 
-export function CarMore({ onBack }: { onBack: () => void }) {
+export function CarMore({ onBack, onDeparture }: { onBack: () => void; onDeparture?: () => void }) {
   const hass = useHass();
   const call = useCall();
   const cmd = useCarCommand();
@@ -453,6 +464,7 @@ export function CarMore({ onBack }: { onBack: () => void }) {
             );
           })}
         </div>
+        {onDeparture && <DepartureRow onEdit={onDeparture} />}
       </div>
       <div style={{ display: 'flex', gap: space.gap, flex: 'none' }}>
         <Button onClick={onBack} style={{ flex: 1, gap: 4 }}>

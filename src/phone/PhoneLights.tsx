@@ -79,7 +79,7 @@ export function PhoneLights() {
  * the brightness to where you tapped. While dragging, at most one update every ~300 ms is sent,
  * and the final value with a fade — the same rule as the wall's brightness bar.
  */
-function LightRow({ light }: { light: Light }) {
+export function LightRow({ light }: { light: Light }) {
   const hass = useHass();
   const dimmable = light.pct !== null;
   const [drag, setDrag] = useState<number | null>(null);
