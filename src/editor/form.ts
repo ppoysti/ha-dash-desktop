@@ -54,6 +54,7 @@ const COLOR_OPTIONS = [
 /* ---------- labels and help texts ---------- */
 
 const LABELS: Record<string, string> = {
+  layout: 'Layout',
   // people & calendars
   people: 'People',
   entity: 'Entity',
@@ -98,6 +99,7 @@ const LABELS: Record<string, string> = {
 };
 
 const HELPERS: Record<string, string> = {
+  layout: 'Automatic picks the phone layout below 700 px wide. People, calendars and car settings are not used on the phone.',
   count_each_item: 'On: 3 offline devices and 1 low battery = 4 issues. Off: one issue per section with a problem (= 2 issues).',
   fallback_light: 'Leave empty to do nothing.',
   ignore_offline: 'Example: Standing Fan, or integration:jellyfin for every Jellyfin client.',
@@ -125,6 +127,19 @@ const num = (name: string, min: number, max: number, step = 1, unit?: string): F
 export function buildSchema(cfg: DashConfig): Field[] {
   const personOptions = cfg.people.map((p) => p.name).filter(Boolean);
   return [
+    {
+      name: 'layout',
+      selector: {
+        select: {
+          mode: 'dropdown',
+          options: [
+            { value: 'auto', label: 'Automatic — phone layout on narrow screens' },
+            { value: 'wall', label: 'Wall (tablet, landscape)' },
+            { value: 'phone', label: 'Phone (portrait)' },
+          ],
+        },
+      },
+    },
     {
       type: 'expandable',
       name: '',
@@ -310,6 +325,7 @@ export function toForm(cfg: DashConfig): Raw {
       key: room.key,
       items: room.entities.map((e) => (typeof e === 'string' ? { entity: e } : { ...e })),
     })),
+    layout: cfg.layout,
     fallback_light: cfg.fallback_light,
     nordpool_entry: cfg.nordpool.entry,
     nordpool_area: cfg.nordpool.area,
@@ -382,6 +398,8 @@ export function fromForm(data: Raw, raw: Raw, resolved: DashConfig): Raw {
   if (data.fallback_light) out.fallback_light = data.fallback_light;
   else delete out.fallback_light;
 
+  if (data.layout && data.layout !== 'auto') out.layout = data.layout;
+  else delete out.layout;
   out.nordpool = { entry: data.nordpool_entry ?? resolved.nordpool.entry, area: data.nordpool_area || 'FI' };
 
   const set = (key: string, v: unknown) => (v === undefined ? delete out[key] : (out[key] = v));

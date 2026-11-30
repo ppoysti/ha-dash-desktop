@@ -113,6 +113,9 @@ export interface AlertOptions {
   battery_exclude: string[];
 }
 
+/** Which screen the card draws: the wall layout, the phone layout, or pick by width (phone below 700 px). */
+export type Layout = 'auto' | 'wall' | 'phone';
+
 export interface BehaviourOptions {
   /** Minutes without a touch before every section goes back to its default view. */
   idle_minutes: number;
@@ -153,6 +156,7 @@ export interface DashConfig {
   vacuum: { viewBox: string; rooms: VacuumRoomConfig[] };
   /** Colour overrides, e.g. { green: '#5BD69A' } — keys from `palette` in src/tokens.ts. */
   colors: Record<string, string>;
+  layout: Layout;
   price: PriceOptions;
   alerts: AlertOptions;
   behaviour: BehaviourOptions;
@@ -160,6 +164,7 @@ export interface DashConfig {
 
 export const exampleConfig: DashConfig = {
   colors: {},
+  layout: 'auto',
   price: defaultPrice,
   alerts: defaultAlerts,
   behaviour: defaultBehaviour,
@@ -221,6 +226,7 @@ export function resolveConfig(raw: Partial<DashConfig> | undefined): DashConfig 
     ignore_offline: raw?.ignore_offline ?? [],
     vacuum: raw?.vacuum ?? exampleConfig.vacuum,
     colors: raw?.colors ?? {},
+    layout: raw?.layout === 'wall' || raw?.layout === 'phone' ? raw.layout : 'auto',
     price: numbers(defaultPrice, raw?.price),
     alerts: numbers(defaultAlerts, raw?.alerts),
     behaviour: numbers(defaultBehaviour, raw?.behaviour),

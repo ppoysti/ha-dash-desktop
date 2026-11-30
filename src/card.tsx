@@ -4,6 +4,7 @@
  */
 import { createRoot, type Root } from 'react-dom/client';
 import { App } from './App';
+import { PhoneApp } from './phone/PhoneApp';
 import { HassContext, type Hass } from './hass';
 import { ConfigContext, resolveConfig, type DashConfig } from './config';
 import css from './styles.css?inline';
@@ -11,7 +12,7 @@ import './editor/element';
 import interWoff2 from '@fontsource-variable/inter/files/inter-latin-wght-normal.woff2';
 
 const TAG = 'ha-dash-card';
-const VERSION = '0.1.9';
+const VERSION = '0.2.0';
 
 /** @font-face must live in the document, not the shadow root. Added once. */
 function ensureFont() {
@@ -36,6 +37,8 @@ export class HaDashCard extends HTMLElement {
   private mount?: HTMLDivElement;
   private fitRaf = 0;
   private fitTimer?: ReturnType<typeof setInterval>;
+  /** Phone layout chosen (card setting `layout`, or "auto" by screen width). */
+  private phone = false;
   private readonly onResize = () => {
     cancelAnimationFrame(this.fitRaf);
     this.fitRaf = requestAnimationFrame(() => this.fit());
@@ -49,8 +52,20 @@ export class HaDashCard extends HTMLElement {
     if (!this.mount) return;
     const top = Math.max(0, this.getBoundingClientRect().top);
     const vh = window.visualViewport?.height ?? window.innerHeight;
-    const h = `${Math.max(600, Math.floor(vh - top))}px`;
+    const phone = this.isPhone();
+    const h = `${Math.max(phone ? 400 : 600, Math.floor(vh - top))}px`;
     if (this.mount.style.height !== h) this.mount.style.height = h;
+    if (phone !== this.phone) {
+      this.phone = phone;
+      this.render();
+    }
+  }
+
+  /** `layout: auto` → phone layout when the screen is narrower than 700 px (any phone in portrait). */
+  private isPhone() {
+    const layout = this._config.layout;
+    if (layout !== 'auto') return layout === 'phone';
+    return (this.getBoundingClientRect().width || window.innerWidth) < 700;
   }
 
   set hass(hass: Hass) {
@@ -60,6 +75,7 @@ export class HaDashCard extends HTMLElement {
 
   setConfig(config: Partial<DashConfig>) {
     this._config = resolveConfig(config);
+    this.phone = this.isPhone();
     this.render();
   }
 
@@ -110,7 +126,7 @@ export class HaDashCard extends HTMLElement {
     this.root.render(
       <HassContext.Provider value={this._hass}>
         <ConfigContext.Provider value={this._config}>
-          <App />
+          {this.phone ? <PhoneApp /> : <App />}
         </ConfigContext.Provider>
       </HassContext.Provider>,
     );
@@ -120,6 +136,6 @@ export class HaDashCard extends HTMLElement {
 if (!customElements.get(TAG)) {
   customElements.define(TAG, HaDashCard);
   (window as any).customCards = (window as any).customCards || [];
-  (window as any).customCards.push({ type: TAG, name: 'HA Dash (wall)', description: 'Hallway wall dashboard' });
+  (window as any).customCards.push({ type: TAG, name: 'HA Dash', description: 'Wall tablet and phone dashboard' });
   console.info(`%c HA-DASH %c ${VERSION} `, 'background:#5BD69A;color:#111', 'background:#222;color:#fff');
 }

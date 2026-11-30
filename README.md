@@ -1,6 +1,6 @@
 # ha-dash-desktop
 
-Hallway wall dashboard for Home Assistant — a React custom card that fills a panel-mode Lovelace view on a landscape tablet (10" up to 12.9"; designed on an iPad Pro 11").
+Hallway wall dashboard for Home Assistant — a React custom card that fills a panel-mode Lovelace view on a landscape tablet (10" up to 12.9"; designed on an iPad Pro 11"). The same card has a phone layout (portrait, 375–440 px wide): lights, climate, vacuum and status behind a bottom tab bar.
 
 Design source of truth: the Claude Design mockup "HA Dash – hallway wall iPad" and the decisions log (`claude/dashboard-decisions.md` in the HA Dash project).
 
@@ -10,6 +10,7 @@ Design source of truth: the Claude Design mockup "HA Dash – hallway wall iPad"
 npm install
 npm run dev          # http://localhost:5173  (mock Home Assistant)
                      # ?size=1080x800 for the smallest 10" target, ?size=1366x1024 for 12.9"
+                     # phone layout: open it in a narrow window (e.g. 393×852 in the browser's device mode)
 npm run typecheck
 ```
 
@@ -28,6 +29,7 @@ Then create a dashboard view in **Panel** mode with one card:
 ```yaml
 type: custom:ha-dash-card
 # personal settings: see src/config.ts
+# layout: auto (default: phone layout below 700 px wide) | wall | phone
 ```
 
 Kiosk Mode (a separate Marketplace/HACS plugin) hides the HA header and sidebar for the wall user only:
@@ -51,6 +53,7 @@ kiosk_mode:
 - `src/config.ts` — personal settings schema + neutral defaults
 - `src/tokens.ts` — design tokens (colours, spacing, type)
 - `src/ui/` — shared building blocks (Card, Area, Header, Button, Segmented, Strip, Chip…)
+- `src/phone/` — the phone layout (tab bar; its own Lights and Climate tabs, the wall's Vacuum and Maintenance)
 - `src/sections/` — one file per dashboard section (each starts with a short comment on what it shows)
 - `src/editor/` — the settings form HA shows under "Edit card" (schema, labels, YAML ⇄ form conversion)
 - `src/dev/` — dev harness and mock `hass` (not part of the build)

@@ -9,9 +9,9 @@ import { alpha, c, space } from '../tokens';
 import { useConfig, type LightConfig, type LightRoomConfig } from '../config';
 import { useHass, type Hass, type HassEntity } from '../hass';
 
-const TRANSITION = 0.4; // seconds; lights that can't fade just switch
+export const TRANSITION = 0.4; // seconds; lights that can't fade just switch
 
-interface Light {
+export interface Light {
   entity: string;
   name: string;
   icon?: string;
@@ -25,7 +25,7 @@ interface Light {
  * Read one configured light. A light counts as dimmable unless it only supports "onoff";
  * switches (e.g. a grow light on a plug) are always on/off-only.
  */
-function toLight(hass: Hass, cfg: string | LightConfig): Light {
+export function toLight(hass: Hass, cfg: string | LightConfig): Light {
   const lc = typeof cfg === 'string' ? { entity: cfg } : cfg;
   const e = hass.states[lc.entity];
   const modes: string[] = e?.attributes.supported_color_modes ?? [];
@@ -42,7 +42,7 @@ function toLight(hass: Hass, cfg: string | LightConfig): Light {
 }
 
 /** Turn a set of lights/switches on or off (lights fade with the shared transition). */
-function setPower(hass: Hass, ids: string[], on: boolean) {
+export function setPower(hass: Hass, ids: string[], on: boolean) {
   const lights = ids.filter((i) => i.startsWith('light.'));
   const others = ids.filter((i) => !i.startsWith('light.'));
   const svc = on ? 'turn_on' : 'turn_off';

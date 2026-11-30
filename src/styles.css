@@ -81,3 +81,12 @@ button:disabled:active {
     animation: none !important;
   }
 }
+/* Phone: the tab's page scrolls (no fade mask; the tab bar sits below it) */
+.phone-scroll {
+  scrollbar-width: none;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+.phone-scroll::-webkit-scrollbar {
+  display: none;
+}

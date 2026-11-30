@@ -21,7 +21,7 @@ import { useMaintenance } from './sections/Maintenance';
 
 
 /** When the connection to HA drops: clock shows "Offline · N min", everything else dims to 45 %. */
-function useOfflineSince(): number | undefined {
+export function useOfflineSince(): number | undefined {
   const connected = useHass().connected !== false;
   const [since, setSince] = useState<number>();
   useEffect(() => {
@@ -56,7 +56,7 @@ function useTabDots() {
   };
 }
 
-const hhmm = (iso?: string) => {
+export const hhmm = (iso?: string) => {
   if (!iso) return '–';
   const d = new Date(iso);
   return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;

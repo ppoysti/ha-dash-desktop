@@ -10,7 +10,7 @@ import { E } from '../entities';
 import { useEntity, useNumber } from '../hass';
 import { useHourlyForecast, useHourlyHistory } from '../data';
 
-const CONDITION: Record<string, [string, string, string?]> = {
+export const CONDITION: Record<string, [string, string, string?]> = {
   // condition: [word, day icon, night icon]
   'clear-night': ['Clear', mdi.mdiWeatherNight],
   sunny: ['Sunny', mdi.mdiWeatherSunny, mdi.mdiWeatherNight],
@@ -31,7 +31,7 @@ const CONDITION: Record<string, [string, string, string?]> = {
 
 /** Night icons between 19 and 07 (simple on purpose; no sunrise/sunset lookup). */
 const isNight = (d: Date) => d.getHours() < 7 || d.getHours() >= 19;
-function conditionIcon(cond: string, when: Date) {
+export function conditionIcon(cond: string, when: Date) {
   const [, day, night] = CONDITION[cond] ?? ['', mdi.mdiWeatherCloudy];
   return night && isNight(when) ? night : day;
 }
@@ -43,7 +43,7 @@ export const fmtTemp = (t: number) => {
 };
 
 /** km/h (HA's unit here) → whole m/s. */
-function toMs(v: number | undefined, unit: string | undefined) {
+export function toMs(v: number | undefined, unit: string | undefined) {
   if (v === undefined) return undefined;
   return Math.round(unit === 'm/s' ? v : v / 3.6);
 }

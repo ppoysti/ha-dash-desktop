@@ -27,26 +27,26 @@ import { useCall, useEntity, useNumber } from '../hass';
 import { useHourlyHistory } from '../data';
 import { fmtTemp } from './Weather';
 
-const MODES: [string, string][] = [
+export const MODES: [string, string][] = [
   ['heat', 'Heat'],
   ['cool', 'Cool'],
   ['auto', 'Auto'],
   ['dry', 'Dry'],
   ['fan_only', 'Fan'],
 ];
-const FANS: [string, string][] = [
+export const FANS: [string, string][] = [
   ['auto', 'Auto'],
   ['low', 'Low'],
   ['medium', 'Medium'],
   ['high', 'High'],
   ['turbo', 'Turbo'],
 ];
-const SWINGS: [string, string][] = [
+export const SWINGS: [string, string][] = [
   ['off', 'Off'],
   ['vertical', 'Vertical'],
   ['both', 'Both'],
 ];
-const PRESETS: [string, string][] = [
+export const PRESETS: [string, string][] = [
   ['none', 'None'],
   ['sleep', 'Sleep'],
   ['quiet', 'Quiet'],
@@ -56,7 +56,7 @@ const PRESETS: [string, string][] = [
 const label = (list: [string, string][], v: string | undefined) => list.find(([k]) => k === v)?.[1] ?? v ?? '';
 
 /** AC state plus the meta lines for its header (mode, fan, swing, preset — or just "Off"). */
-function useAc() {
+export function useAc() {
   const e = useEntity(E.ac);
   const on = !!e && e.state !== 'off' && e.state !== 'unavailable';
   const a = e?.attributes ?? {};
