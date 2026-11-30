@@ -16,7 +16,8 @@ import { Maintenance } from './sections/Maintenance';
 import { Ac } from './phone/PhoneClimate';
 import { PhoneVacuum } from './phone/PhoneVacuum';
 import { PBtn, PCard } from './phone/ui';
-import { Electricity, Hero, Indoor, Outdoor, PriceSheet } from './wall/WallLeft';
+import { Electricity, Hero, Indoor, Outdoor } from './wall/WallLeft';
+import { IndoorSheet, OutdoorSheet, PriceSheet } from './wall/WallCharts';
 import { AcCard, CarCard, CarSummary } from './wall/WallRight';
 import { LightsRow, RoomPanel } from './wall/WallLights';
 
@@ -114,7 +115,7 @@ export function App() {
   const { colors, behaviour } = useConfig();
   const { resetKey, poke } = useAutoReturn(Math.max(0.5, behaviour.idle_minutes) * 60_000);
   const leak = hass.states[E.leak];
-  const [left, setLeft] = useState<null | 'price' | 'maint'>(null);
+  const [left, setLeft] = useState<null | 'price' | 'maint' | 'outdoor' | 'indoor'>(null);
   const [room, setRoom] = useState<string | null>(null);
   const [right, setRight] = useState<SubView>(null);
   const dim = {
@@ -156,7 +157,7 @@ export function App() {
         <Hero offlineSince={offlineSince} onStatus={() => setLeft(left === 'maint' ? null : 'maint')} />
         {/* Can shrink (and clips) if the card is ever shorter than planned, instead of spilling under the lights row */}
         <div style={{ ...column, flex: '1 0.01 auto', overflow: 'hidden', ...dim }}>
-          <Outdoor />
+          <Outdoor onOpen={() => setLeft('outdoor')} />
           <div
             style={{
               flex: 1,
@@ -166,10 +167,13 @@ export function App() {
               gap: GAP,
             }}
           >
-            <Indoor />
+            <Indoor onOpen={() => setLeft('indoor')} />
             <Electricity onOpen={() => setLeft('price')} />
           </div>
+          {/* Chart sheets: all three open over the same area (outdoor, indoor, electricity) */}
           {left === 'price' && <PriceSheet onClose={() => setLeft(null)} />}
+          {left === 'outdoor' && <OutdoorSheet onClose={() => setLeft(null)} />}
+          {left === 'indoor' && <IndoorSheet onClose={() => setLeft(null)} />}
         </div>
         {left === 'maint' && (
           <Sheet title="System status" onClose={() => setLeft(null)}>

@@ -3,7 +3,7 @@
  * picture, the outdoor card, and the Indoor and Electricity tiles. The electricity chart and the
  * system status open as sheets over the column (see Wall.tsx).
  */
-import { mdiArrowDown, mdiArrowUp, mdiChevronRight, mdiLightningBolt, mdiWrenchOutline, mdiThermometer, mdiWaterOutline } from '@mdi/js';
+import { mdiArrowDown, mdiArrowUp, mdiLightningBolt, mdiWrenchOutline, mdiThermometer, mdiWaterOutline } from '@mdi/js';
 import { Dot, Icon } from '../ui';
 import { alpha, c, tempColour } from '../tokens';
 import { E } from '../entities';
@@ -12,9 +12,10 @@ import { useDailyForecast, useHourlyForecast } from '../data';
 import { useNow, useClockSize } from '../sections/Clock';
 import { CONDITION, conditionIcon, fmtTemp, toMs } from '../sections/Weather';
 import { useStatusSummary } from '../sections/Maintenance';
-import { hhmm00, PriceChart, usePriceSlots } from '../sections/Price';
+import { hhmm00, usePriceSlots } from '../sections/Price';
 import { useIsNight, useScene, wallScene } from '../scene';
-import { lbl, num, P, PBtn, PCard } from '../phone/ui';
+import { num, P, PCard } from '../phone/ui';
+import { OpenLabel } from './WallCharts';
 
 const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
@@ -148,7 +149,7 @@ export function Hero({ offlineSince, onStatus }: { offlineSince?: number; onStat
 }
 
 /** Outdoor: temperature, condition, feels like / wind / tomorrow, and the next 5 hours. */
-export function Outdoor() {
+export function Outdoor({ onOpen }: { onOpen?: () => void }) {
   const outdoor = useNumber(E.outdoorTemp);
   const w = useEntity(E.weather);
   const forecast = useHourlyForecast(E.weather);
@@ -166,7 +167,7 @@ export function Outdoor() {
   const t = (v: number) => <span style={{ color: tempColour(v), fontWeight: 600 }}>{fmtTemp(v)}°</span>;
 
   return (
-    <PCard style={{ flex: 'none' }}>
+    <PCard onClick={onOpen} style={{ flex: 'none', cursor: onOpen ? 'pointer' : undefined }}>
       <div
         style={{
           display: 'flex',
@@ -176,7 +177,7 @@ export function Outdoor() {
         }}
       >
         <div>
-          <div style={lbl}>Outdoor</div>
+          <OpenLabel>Outdoor</OpenLabel>
           <div
             style={{
               fontSize: 40,
@@ -330,9 +331,9 @@ function IndoorRoom({ name, temp, humidity }: { name: string; temp: string; humi
 }
 
 /** Indoor card: temperature and humidity per room (humidity right-aligned). */
-export function Indoor() {
+export function Indoor({ onOpen }: { onOpen?: () => void }) {
   return (
-    <PCard style={{ gap: 8, minHeight: 0, overflow: 'hidden' }}>
+    <PCard onClick={onOpen} style={{ gap: 8, minHeight: 0, overflow: 'hidden', cursor: onOpen ? 'pointer' : undefined }}>
       <div
         style={{
           display: 'flex',
@@ -340,7 +341,7 @@ export function Indoor() {
           alignItems: 'center',
         }}
       >
-        <span style={lbl}>Indoor</span>
+        <OpenLabel>Indoor</OpenLabel>
         <Icon path={mdiThermometer} size={18} color={c.tempWarm} />
       </div>
       {E.rooms.map((r) => (
@@ -379,7 +380,7 @@ export function Electricity({ onOpen }: { onOpen: () => void }) {
           width: '100%',
         }}
       >
-        <span style={lbl}>Electricity</span>
+        <OpenLabel>Electricity</OpenLabel>
         <Icon path={mdiLightningBolt} size={18} color={now === undefined ? c.icon : priceColour(now)} />
       </span>
       <span style={{ display: 'flex', alignItems: 'baseline', gap: 6 }}>
@@ -418,7 +419,6 @@ export function Electricity({ onOpen }: { onOpen: () => void }) {
             }}
           />
         ))}
-        <Icon path={mdiChevronRight} size={14} color={c.label} style={{ flex: 'none', marginLeft: 4, alignSelf: 'center' }} />
       </span>
       <span
         style={{
@@ -443,71 +443,3 @@ export function Electricity({ onOpen }: { onOpen: () => void }) {
   );
 }
 
-/** Sheet over the outdoor/indoor/electricity area: the next 12 h as a chart. */
-export function PriceSheet({ onClose }: { onClose: () => void }) {
-  const { now, next, lowest, priceColour } = usePriceSlots();
-  const stats = [
-    { name: 'Now', v: now },
-    { name: 'Next hour', v: next, t: undefined },
-    { name: lowest ? `Lowest ${hhmm00(lowest.t)}` : 'Lowest', v: lowest?.cents },
-  ];
-  return (
-    <PCard className="fade" style={{ position: 'absolute', inset: 0, zIndex: 5 }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-        <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={{ fontSize: 20, fontWeight: 600 }}>Electricity</div>
-          <div className="ellipsis" style={{ fontSize: 13, color: c.label }}>Next 12 hours</div>
-        </div>
-        <PBtn onClick={onClose} style={{ width: 88, flex: 'none' }}>
-          Close
-        </PBtn>
-      </div>
-      <div
-        style={{
-          display: 'grid',
-          gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.45fr)', // Lowest also carries its hour
-          gap: 8,
-        }}
-      >
-        {stats.map((s) => (
-          <div
-            key={s.name}
-            style={{
-              borderRadius: P.surface,
-              background: c.area,
-              padding: '10px 10px',
-              minWidth: 0,
-            }}
-          >
-            {/* The lowest hour's time goes in the label, so the value is just the price and always fits */}
-            <div className="ellipsis" style={{ fontSize: 12, color: c.label }}>{s.name}</div>
-            <div
-              className="ellipsis"
-              style={{
-                fontSize: 24,
-                fontWeight: 600,
-                lineHeight: 1.15,
-                marginTop: 2,
-                color: s.v === undefined ? c.text : priceColour(s.v),
-                ...num,
-              }}
-            >
-              {s.v === undefined ? '–' : s.v}
-              <span style={{ fontSize: 13, color: c.label, fontWeight: 500, letterSpacing: 0 }}> c</span>
-            </div>
-          </div>
-        ))}
-      </div>
-      <div
-        style={{
-          flex: 1,
-          minHeight: 0,
-          display: 'flex',
-          flexDirection: 'column',
-        }}
-      >
-        <PriceChart />
-      </div>
-    </PCard>
-  );
-}
