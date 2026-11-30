@@ -8,7 +8,7 @@
  * and actions are the wall's (useVacuumView, useMaintenance, useAc…).
  */
 import { useEffect, useRef, useState } from 'react';
-import { mdiChevronRight, mdiLightbulbGroupOutline, mdiRobotVacuum, mdiShieldCheckOutline, mdiThermometer } from '@mdi/js';
+import { mdiChevronRight, mdiLightbulbGroupOutline, mdiRobotVacuum, mdiWrenchOutline, mdiThermometer } from '@mdi/js';
 import { Dot, Icon } from '../ui';
 import { c, paletteVars, phoneVars } from '../tokens';
 import { E } from '../entities';
@@ -64,7 +64,7 @@ export function PhoneApp() {
     { id: 'lights', name: 'Lights', icon: mdiLightbulbGroupOutline, dot: anyLight ? c.text : undefined },
     { id: 'climate', name: 'Climate', icon: mdiThermometer, dot: acOn ? c.text : undefined },
     { id: 'vacuum', name: 'Vacuum', icon: mdiRobotVacuum, dot: vac.dot },
-    { id: 'status', name: 'Status', icon: mdiShieldCheckOutline, dot: maint.overall === 'alert' ? c.red : maint.overall === 'warn' ? c.amber : undefined },
+    { id: 'status', name: 'Status', icon: mdiWrenchOutline, dot: maint.overall === 'alert' ? c.red : maint.overall === 'warn' ? c.amber : undefined },
   ];
 
   return (

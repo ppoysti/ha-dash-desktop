@@ -3,7 +3,7 @@
  * picture, the outdoor card, and the Indoor and Electricity tiles. The electricity chart and the
  * system status open as sheets over the column (see Wall.tsx).
  */
-import { mdiChevronRight, mdiLightningBolt, mdiShieldAlertOutline, mdiShieldCheckOutline, mdiThermometer, mdiWaterOutline } from '@mdi/js';
+import { mdiChevronRight, mdiLightningBolt, mdiWrenchOutline, mdiThermometer, mdiWaterOutline } from '@mdi/js';
 import { Dot, Icon } from '../ui';
 import { alpha, c, tempColour } from '../tokens';
 import { E } from '../entities';
@@ -107,7 +107,7 @@ export function Hero({ offlineSince, onStatus }: { offlineSince?: number; onStat
             whiteSpace: 'nowrap',
           }}
         >
-          <Icon path={ok ? mdiShieldCheckOutline : mdiShieldAlertOutline} size={16} color={statusColour} />
+          <Icon path={mdiWrenchOutline} size={16} color={statusColour} />
           {statusWord}
         </button>
       </div>

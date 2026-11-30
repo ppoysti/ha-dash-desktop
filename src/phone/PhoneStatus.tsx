@@ -2,7 +2,7 @@
  * Phone status: a status card ("All good" / "N issues", backup, HA version, devices) with a gear
  * that opens Home Assistant's settings, then the wall's maintenance sections (problems first).
  */
-import { mdiCogOutline, mdiShieldAlertOutline, mdiShieldCheckOutline } from '@mdi/js';
+import { mdiCogOutline, mdiWrenchOutline } from '@mdi/js';
 import { Icon } from '../ui';
 import { alpha, c } from '../tokens';
 import { Maintenance, useStatusSummary } from '../sections/Maintenance';
@@ -22,7 +22,7 @@ function StatusCard() {
     <PCard>
       <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
         <Badge bg={level ? alpha(st.statusColour, 14) : c.area}>
-          <Icon path={level ? mdiShieldAlertOutline : mdiShieldCheckOutline} size={20} color={st.statusColour} />
+          <Icon path={mdiWrenchOutline} size={20} color={st.statusColour} />
         </Badge>
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{ fontSize: 20, fontWeight: 600, color: st.statusColour, lineHeight: 1.15 }}>{st.statusWord}</div>

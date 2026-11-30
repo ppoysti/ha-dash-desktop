@@ -8,7 +8,7 @@
  * On it: outdoor temperature and conditions, indoor temperature, the electricity price and the
  * system status. Weather/indoor/price open Climate; the status opens Status.
  */
-import { mdiLightningBoltOutline, mdiShieldAlertOutline, mdiShieldCheckOutline, mdiThermometer } from '@mdi/js';
+import { mdiLightningBoltOutline, mdiWrenchOutline, mdiThermometer } from '@mdi/js';
 import { Icon } from '../ui';
 import { alpha, c, tempColour } from '../tokens';
 import { E } from '../entities';
@@ -126,7 +126,7 @@ export function PhoneHeader({ atTop, onClimate, onStatus }: { atTop: boolean; on
           {price.cents === undefined ? '–' : `${price.cents} c`}
         </button>
         <button onClick={onStatus} aria-label={`System status: ${st.statusWord}`} style={{ ...pill, fontSize: 13, background: statusBg, color: st.statusColour, border: level ? `1px solid ${alpha(st.statusColour, 30)}` : 0 }}>
-          <Icon path={level ? mdiShieldAlertOutline : mdiShieldCheckOutline} size={16} color={st.statusColour} />
+          <Icon path={mdiWrenchOutline} size={16} color={st.statusColour} />
           {level ? st.m.issues : 'OK'}
         </button>
       </div>

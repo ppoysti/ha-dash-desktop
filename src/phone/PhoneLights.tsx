@@ -4,7 +4,7 @@
  * dragging sideways sets the brightness (the warm fill is the level). On/off-only lights (switches)
  * toggle on a tap anywhere on the row.
  */
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { mdiLightbulbGroupOutline, mdiLightbulbOutline, mdiPower, mdiPowerPlugOutline } from '@mdi/js';
 import { HaIcon, Icon } from '../ui';
 import { alpha, c } from '../tokens';
@@ -76,23 +76,64 @@ export function PhoneLights() {
  * One light. Brightness follows the finger only after a clear sideways move (8 px), so a vertical
  * scroll that starts on a row doesn't change anything: `touch-action: pan-y` lets the browser take
  * vertical drags, and it then cancels our pointer (pointercancel → nothing sent). A plain tap sets
- * the brightness to where you tapped. While dragging, at most one update every ~300 ms is sent,
- * and the final value with a fade — the same rule as the wall's brightness bar.
+ * the brightness to where you tapped.
+ *
+ * Smoothness (1 Dec): the fill follows the finger exactly (not rounded to whole %). While
+ * dragging, a new value goes out as soon as the previous call has finished (at most every 150 ms),
+ * each with a short fade as long as the gap, so the light glides between steps instead of
+ * jumping. The final value is sent with the normal fade. After letting go the fill keeps the
+ * dragged value until HA reports a brightness close to it (or 3 s pass), so late state updates
+ * from the drag don't make it jump back.
  */
 export function LightRow({ light }: { light: Light }) {
   const hass = useHass();
   const dimmable = light.pct !== null;
+  // Dragged position in % (fractional, for the fill); null when not dragging / settled
   const [drag, setDrag] = useState<number | null>(null);
   const start = useRef<{ x: number; moved: boolean } | null>(null);
+  const inFlight = useRef(false);
   const lastSent = useRef(0);
-  const pct = drag ?? (light.on ? (light.pct ?? 100) : 0);
+  const queued = useRef<number | null>(null);
+  const settleUntil = useRef(0);
+  const pct = drag === null ? (light.on ? (light.pct ?? 100) : 0) : Math.round(drag);
+
+  // Released: drop the dragged value once HA's brightness is within 2 % of it, or after 3 s
+  useEffect(() => {
+    if (drag === null || start.current) return;
+    if (light.pct !== null && light.on && Math.abs(light.pct - drag) <= 2) setDrag(null);
+    const t = setTimeout(() => setDrag(null), Math.max(0, settleUntil.current - Date.now()));
+    return () => clearTimeout(t);
+  }, [drag, light.pct, light.on]);
 
   const fromX = (e: React.PointerEvent<HTMLDivElement>) => {
     const r = e.currentTarget.getBoundingClientRect();
-    return Math.max(1, Math.min(100, Math.round(((e.clientX - r.left) / r.width) * 100)));
+    return Math.max(1, Math.min(100, ((e.clientX - r.left) / r.width) * 100));
   };
-  const send = (v: number, final: boolean) =>
-    hass.callService('light', 'turn_on', final ? { brightness_pct: v, transition: TRANSITION } : { brightness_pct: v }, { entity_id: light.entity });
+  const send = (v: number, transition: number) => {
+    inFlight.current = true;
+    lastSent.current = Date.now();
+    hass
+      .callService('light', 'turn_on', { brightness_pct: Math.round(v), transition }, { entity_id: light.entity })
+      .catch(() => undefined)
+      .finally(() => {
+        inFlight.current = false;
+        // A newer position arrived meanwhile: send it now (only while still dragging)
+        const q = queued.current;
+        queued.current = null;
+        if (q !== null && start.current) pump(q);
+      });
+  };
+  /** While dragging: send now if the line is free and 150 ms have passed, otherwise keep the latest value. */
+  const pump = (v: number) => {
+    const gap = Date.now() - lastSent.current;
+    if (inFlight.current || gap < 150) {
+      queued.current = v;
+      if (!inFlight.current) setTimeout(() => queued.current !== null && start.current && !inFlight.current && pump(queued.current), 150 - gap);
+      return;
+    }
+    queued.current = null;
+    send(v, 0.2);
+  };
 
   const onDown = (e: React.PointerEvent<HTMLDivElement>) => {
     if (!dimmable) return;
@@ -108,11 +149,7 @@ export function LightRow({ light }: { light: Light }) {
     }
     const v = fromX(e);
     setDrag(v);
-    const now = Date.now();
-    if (now - lastSent.current > 300) {
-      lastSent.current = now;
-      send(v, false);
-    }
+    pump(v);
   };
   const onUp = (e: React.PointerEvent<HTMLDivElement>) => {
     if (!dimmable) {
@@ -121,11 +158,12 @@ export function LightRow({ light }: { light: Light }) {
     }
     if (!start.current) return;
     start.current = null;
+    queued.current = null;
     const v = fromX(e);
+    settleUntil.current = Date.now() + 3000;
     setDrag(v);
-    send(v, true);
-    // Keep showing the new value until HA reports the light's state
-    setTimeout(() => setDrag(null), 1200);
+    send(v, TRANSITION);
+    setTimeout(() => !start.current && setDrag(null), 3000); // backstop if HA never reports it
   };
   const onCancel = () => {
     start.current = null;
@@ -167,7 +205,7 @@ export function LightRow({ light }: { light: Light }) {
           left: 0,
           top: 0,
           bottom: 0,
-          width: on ? `${dimmable ? pct : 100}%` : 0,
+          width: on ? `${dimmable ? (drag ?? pct) : 100}%` : 0,
           background: alpha(c.warm, 20),
           transition: drag === null ? 'width 150ms ease-out' : 'none',
           pointerEvents: 'none',

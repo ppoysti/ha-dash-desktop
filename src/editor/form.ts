@@ -111,7 +111,7 @@ export function labelFor(name: string): string {
   if (LABELS[name]) return LABELS[name];
   const colour = FORM_COLOURS.find(([k]) => `colour_${k}` === name);
   if (colour) return colour[1];
-  const vac = /^vac_(\d+)_(name|color|sensor)$/.exec(name);
+  const vac = /^vac_(\d+)_(name|color|sensor|icon)$/.exec(name);
   if (vac) return LABELS[vac[2]];
   return name;
 }
@@ -303,6 +303,7 @@ export function buildSchema(cfg: DashConfig): Field[] {
             { name: `vac_${i}_name`, selector: { text: {} } },
             { name: `vac_${i}_color`, selector: { select: { options: COLOR_OPTIONS, mode: 'dropdown' } } },
             { name: `vac_${i}_sensor`, selector: { text: {} } },
+            { name: `vac_${i}_icon`, selector: { icon: {} } },
           ],
         }),
       ),
@@ -345,6 +346,7 @@ export function toForm(cfg: DashConfig): Raw {
     data[`vac_${i}_name`] = r.name;
     data[`vac_${i}_color`] = r.color;
     data[`vac_${i}_sensor`] = r.sensor;
+    data[`vac_${i}_icon`] = r.icon ?? '';
   });
   return data;
 }
@@ -431,6 +433,8 @@ export function fromForm(data: Raw, raw: Raw, resolved: DashConfig): Raw {
         name: data[`vac_${i}_name`] || r.name,
         color: data[`vac_${i}_color`] || r.color,
         sensor: data[`vac_${i}_sensor`] || r.sensor,
+        // Empty icon = use the HA area's icon (key left out)
+        icon: data[`vac_${i}_icon`] || undefined,
       }),
     );
     out.vacuum = { ...resolved.vacuum, rooms };

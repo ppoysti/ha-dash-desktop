@@ -56,6 +56,8 @@ export interface VacuumRoomConfig {
   name: string;
   /** Value of the vacuum's current-room sensor for this room. */
   sensor: string;
+  /** Icon on the room tile (e.g. mdi:television); defaults to the HA area's icon. */
+  icon?: string;
   color: ColorName;
   /** SVG polygon points in the map's viewBox. */
   points: string;

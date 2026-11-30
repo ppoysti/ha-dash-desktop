@@ -32,9 +32,9 @@ export function PCard({ children, style, className }: { children: ReactNode; sty
   );
 }
 
-/** Round icon badge used at the top-left of a card (AC, vacuum, light rooms). */
+/** Icon badge at the top-left of a card (AC, vacuum, light rooms): a rounded square like the buttons. */
 export function Badge({ children, bg = c.control, size = 36 }: { children: ReactNode; bg?: string; size?: number }) {
-  return <span style={{ width: size, height: size, borderRadius: '50%', background: bg, display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none' }}>{children}</span>;
+  return <span style={{ width: size, height: size, borderRadius: Math.round(size * 0.33), background: bg, display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none' }}>{children}</span>;
 }
 
 /**

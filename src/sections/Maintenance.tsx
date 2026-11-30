@@ -278,7 +278,7 @@ export function Maintenance({ header, page = false }: { header?: ReactNode; page
           key="upk"
           icon={mdiWrenchOutline}
           name="Upkeep"
-          summary={m.levels.upk ? 'Something is due' : nextUpk ? `Nothing due · next ${nextUpk.name.toLowerCase()} ${nextUpk.v} h` : 'Nothing due'}
+          summary={m.levels.upk ? 'Something is due' : nextUpk ? `Nothing due · next: ${nextUpk.name.toLowerCase()} ${nextUpk.v} h` : 'Nothing due'}
           bad={!!m.levels.upk}
           open={!!open.upk}
           onToggle={() => tog('upk')}
