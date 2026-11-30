@@ -1,7 +1,7 @@
 /**
  * Phone header, the same on every tab: a weather scene (src/scene.ts — weather group, day/night from
  * sunrise/sunset, snowy ground below 0 °C) that runs up behind the iPhone status bar. HA's own header
- * is hidden by Kiosk Mode on phones; the "HA Dash phone" theme paints the status-bar strip #101814,
+ * is hidden by Kiosk Mode on phones; the "HA Dash phone" theme paints the status-bar strip (#0b110f with the muted-forest palette),
  * so the sky fades from that colour at the top. Text sits on plain sky; the picture is only in the
  * 32 px horizon strip at the bottom.
  *
