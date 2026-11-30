@@ -68,7 +68,6 @@ export function BarChart({
                 height: `${Math.round((minFrac + Math.max(0, Math.min(1, b.frac)) * (1 - minFrac)) * 100)}%`,
                 background: b.now ? b.colour : dim(b.colour),
                 borderRadius: 2,
-                transition: 'height 150ms ease-out',
               }}
             />
           ))}

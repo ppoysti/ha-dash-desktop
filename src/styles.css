@@ -90,3 +90,17 @@ button:disabled:active {
 .phone-scroll::-webkit-scrollbar {
   display: none;
 }
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+/* Cheaper fade for heavy sheets (price chart): opacity only, no movement */
+.fade {
+  animation: fade 120ms ease-out;
+}
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}

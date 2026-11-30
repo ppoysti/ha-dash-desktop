@@ -156,10 +156,13 @@ export function Avatar({ person, size = 40 }: { person: PersonConfig; size?: num
         aria-label={home ? 'Home' : 'Away'}
         style={{
           position: 'absolute',
-          top: -3,
-          right: -3,
-          width: 18,
-          height: 18,
+          // Small and pushed out to the upper right so it covers little of the picture
+          top: -Math.round(size * 0.2),
+          right: -Math.round(size * 0.2),
+          width: Math.max(14, Math.round(size * 0.44)),
+          height: Math.max(14, Math.round(size * 0.44)),
+          boxSizing: 'border-box',
+          border: `2px solid ${c.card}`,
           borderRadius: '50%',
           background: home ? c.selected : c.ring,
           display: 'flex',
@@ -167,7 +170,7 @@ export function Avatar({ person, size = 40 }: { person: PersonConfig; size?: num
           justifyContent: 'center',
         }}
       >
-        {home ? <Icon path={mdiCheck} size={12} color={c.onSelected} /> : <Icon path={mdiHomeExportOutline} size={11} color={c.textSoft} />}
+        {home ? <Icon path={mdiCheck} size={Math.max(9, Math.round(size * 0.26))} color={c.onSelected} /> : <Icon path={mdiHomeExportOutline} size={Math.max(9, Math.round(size * 0.24))} color={c.textSoft} />}
       </span>
     </div>
   );

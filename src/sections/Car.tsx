@@ -13,7 +13,6 @@ import {
   mdiCarDefrostFront,
   mdiCarDoor,
   mdiCarElectric,
-  mdiChevronLeft,
   mdiChevronRight,
   mdiClockOutline,
   mdiFan,
@@ -26,6 +25,7 @@ import {
   mdiRefresh,
 } from '@mdi/js';
 import { Area, Button, Chip, Icon, Strip } from '../ui';
+import { PBtn } from '../phone/ui';
 import { c, space, tempColour, type Level } from '../tokens';
 import { E } from '../entities';
 import { useCall, useEntity, useHass, useNumber, useStateValue, type Hass } from '../hass';
@@ -224,7 +224,7 @@ export function DepartureRow({ onEdit }: { onEdit: () => void }) {
       <button
         onClick={() => cmd.run('dep', () => call(dep.on ? 'switch.turn_off' : 'switch.turn_on', C.departure.enabled))}
         disabled={cmd.busy('dep')}
-        aria-label="Departure 1"
+        aria-label="Departure"
         aria-pressed={dep.on}
         style={{ width: 44, height: 44, flex: 'none', borderRadius: 12, background: cmd.busy('dep') ? c.controlInArea : dep.on ? c.selected : c.controlInArea, display: 'flex', alignItems: 'center', justifyContent: 'center' }}
       >
@@ -235,7 +235,7 @@ export function DepartureRow({ onEdit }: { onEdit: () => void }) {
         />
       </button>
       <span style={{ flex: 1, minWidth: 0 }}>
-        <span style={{ display: 'block', fontSize: 15, fontWeight: 500 }}>Departure 1</span>
+        <span style={{ display: 'block', fontSize: 15, fontWeight: 500 }}>Departure</span>
         <span className="ellipsis" style={{ display: 'block', fontSize: 13, color: c.label }}>
           {cmd.status('dep') === 'sending'
             ? 'Sending…'
@@ -250,7 +250,7 @@ export function DepartureRow({ onEdit }: { onEdit: () => void }) {
       </span>
       <button
         onClick={onEdit}
-        aria-label="Departure 1 settings"
+        aria-label="Departure settings"
         style={{ width: 44, height: 44, flex: 'none', borderRadius: 12, background: c.controlInArea, display: 'flex', alignItems: 'center', justifyContent: 'center' }}
       >
         <Icon path={mdiChevronRight} size={22} color={c.textSoft} />
@@ -384,7 +384,7 @@ function location(hass: Hass) {
   return geo.length >= 2 ? `${geo[1]} ${geo[0]}` : geo[0] || '–';
 }
 
-export function CarMore({ onBack, onDeparture }: { onBack: () => void; onDeparture?: () => void }) {
+export function CarMore({ onDeparture }: { onBack?: () => void; onDeparture?: () => void }) {
   const hass = useHass();
   const call = useCall();
   const cmd = useCarCommand();
@@ -426,9 +426,10 @@ export function CarMore({ onBack, onDeparture }: { onBack: () => void; onDepartu
         ))}
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: space.gap, flex: 'none' }}>
           {stats.map((s) => (
-            <Area key={s.k} style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+            <Area key={s.k} style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: 4 }}>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                <Icon path={s.icon} />
+                {/* The Updated tile's icon slot is the refresh button */}
+                {s.k === 'Updated' ? <RefreshButton cmd={cmd} onClick={() => call('button.press', C.forceRefresh)} /> : <Icon path={s.icon} />}
                 <span style={{ fontSize: 13, color: c.label }}>{s.k}</span>
               </div>
               <div className="ellipsis" style={{ fontSize: 22, fontWeight: 500, lineHeight: 1.2, color: s.color ?? c.text }}>
@@ -466,16 +467,27 @@ export function CarMore({ onBack, onDeparture }: { onBack: () => void; onDepartu
         </div>
         {onDeparture && <DepartureRow onEdit={onDeparture} />}
       </div>
-      <div style={{ display: 'flex', gap: space.gap, flex: 'none' }}>
-        <Button onClick={onBack} style={{ flex: 1, gap: 4 }}>
-          <Icon path={mdiChevronLeft} color={c.textSoft} />
-          Back
-        </Button>
-        <CmdButton k="refresh" cmd={cmd} icon={mdiRefresh} onClick={() => call('button.press', C.forceRefresh)} style={{ flex: 1 }}>
-          Refresh
-        </CmdButton>
-      </div>
     </div>
+  );
+}
+
+/** Small icon button that asks the car for fresh data (Car › More, in the Updated tile): ✓ / ! after, locked out like other car commands. */
+function RefreshButton({ cmd, onClick }: { cmd: ReturnType<typeof useCarCommand>; onClick: () => Promise<unknown> }) {
+  const st = cmd.status('refresh');
+  return (
+    <button
+      onClick={() => cmd.run('refresh', onClick)}
+      disabled={!!st}
+      aria-label="Refresh car data"
+      style={{ width: 32, height: 32, margin: '-6px 0 -6px -6px', flex: 'none', borderRadius: 10, background: c.controlInArea, display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+    >
+      <Icon
+        path={st === 'sent' ? mdiCheck : st === 'failed' ? mdiAlertCircleOutline : mdiRefresh}
+        size={20}
+        color={st === 'sent' ? c.green : st === 'failed' ? c.red : st === 'sending' ? c.disabled : c.textSoft}
+        style={st === 'sending' ? { animation: 'spin 1s linear infinite' } : undefined}
+      />
+    </button>
   );
 }
 
@@ -527,20 +539,24 @@ export function PinPad({ onDone }: { onDone: () => void }) {
     if (p.length === 4) submit(p);
   };
   const keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '', '0', 'del'];
-  const sub = coolLeft ? `Too many tries · wait ${coolLeft} s` : (msg ?? "Locking doesn't need a PIN");
+  const sub = coolLeft ? `Too many tries · wait ${coolLeft} s` : (msg ?? 'Enter the PIN · locking needs none');
 
   return (
     <div className="appear" style={{ display: 'flex', flexDirection: 'column', gap: space.gap, flex: 1, minHeight: 0 }}>
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', height: 44, flex: 'none' }}>
-        <div>
-          <div style={{ fontSize: 16, fontWeight: 600 }}>Enter PIN to unlock</div>
-          <div style={{ fontSize: 13, color: msg || coolLeft ? c.amber : c.label }}>{sub}</div>
+      {/* Title row like every other sheet (concept: "Unlock car" + Close), the PIN dots centred under it */}
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8, flex: 'none' }}>
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <div style={{ fontSize: 20, fontWeight: 600 }}>Unlock car</div>
+          <div className="ellipsis" style={{ fontSize: 13, color: msg || coolLeft ? c.amber : c.label }}>{sub}</div>
         </div>
-        <div role="img" aria-label={`${pin.length} of 4 digits entered`} style={{ display: 'flex', gap: 12, paddingRight: 4 }}>
-          {[0, 1, 2, 3].map((i) => (
-            <i key={i} style={{ width: 12, height: 12, borderRadius: '50%', border: `1.5px solid ${c.icon}`, background: i < pin.length ? c.text : 'transparent' }} />
-          ))}
-        </div>
+        <PBtn onClick={onDone} style={{ width: 88, flex: 'none' }}>
+          Close
+        </PBtn>
+      </div>
+      <div role="img" aria-label={`${pin.length} of 4 digits entered`} style={{ display: 'flex', justifyContent: 'center', gap: 16, padding: '4px 0', flex: 'none' }}>
+        {[0, 1, 2, 3].map((i) => (
+          <i key={i} style={{ width: 14, height: 14, borderRadius: '50%', border: `1.5px solid ${c.icon}`, background: i < pin.length ? c.text : 'transparent' }} />
+        ))}
       </div>
       <Area
         style={{ flex: 1, minHeight: 0, display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gridAutoRows: 'minmax(44px, 1fr)', gap: space.gap, opacity: coolLeft || busy ? 0.4 : 1 }}
@@ -557,9 +573,6 @@ export function PinPad({ onDone }: { onDone: () => void }) {
           </button>
         ))}
       </Area>
-      <Button onClick={onDone} style={{ flex: 'none' }}>
-        Cancel
-      </Button>
     </div>
   );
 }
@@ -602,9 +615,10 @@ export function DepartureSettings({ onBack }: { onBack: () => void }) {
   const df = onOff(dep.defrost);
   return (
     <div className="appear" style={{ display: 'flex', flexDirection: 'column', gap: space.gap, flex: 1, minHeight: 0 }}>
-      <div style={{ height: 44, flex: 'none', display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
-        <div style={{ fontSize: 16, fontWeight: 600 }}>Departure 1</div>
-        <div style={{ fontSize: 13, color: c.label }}>
+      <div style={{ flex: 'none', display: 'flex', alignItems: 'center', gap: 8 }}>
+        <div style={{ flex: 1, minWidth: 0 }}>
+        <div style={{ fontSize: 20, fontWeight: 600 }}>Departure</div>
+        <div className="ellipsis" style={{ fontSize: 13, color: c.label }}>
           {dep.on ? 'On' : 'Off'} · {daysLabel(days)} · {time}
           {Object.keys(pending).length
             ? ' · saving…'
@@ -614,8 +628,16 @@ export function DepartureSettings({ onBack }: { onBack: () => void }) {
                 ? ' · failed to send'
                 : ''}
         </div>
+        </div>
+        <PBtn onClick={onBack} style={{ width: 88, flex: 'none' }}>
+          Close
+        </PBtn>
       </div>
       <div className="scroll" style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', gap: space.gap }}>
+        {/* On/off for the whole departure (concept: full-width toggle at the top) */}
+        <CmdButton k="dep" cmd={cmd} kind={dep.on ? 'on' : 'default'} icon={mdiCalendarClock} onClick={() => call(dep.on ? 'switch.turn_off' : 'switch.turn_on', C.departure.enabled)} style={{ flex: 'none' }}>
+          {dep.on ? 'Departure on' : 'Departure off'}
+        </CmdButton>
         <Area style={{ display: 'flex', flexDirection: 'column', gap: space.gap, flex: 'none' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: space.iconText, fontSize: 13, color: c.label }}>
             <Icon path={mdiCalendarClock} />
@@ -660,10 +682,6 @@ export function DepartureSettings({ onBack }: { onBack: () => void }) {
           </Button>
         </Area>
       </div>
-      <Button onClick={onBack} style={{ flex: 'none', gap: 4 }}>
-        <Icon path={mdiChevronLeft} color={c.textSoft} />
-        Back
-      </Button>
     </div>
   );
 }

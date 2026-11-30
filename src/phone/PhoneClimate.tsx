@@ -4,7 +4,7 @@
  * picking a mode turns it on.
  */
 import type { ReactNode } from 'react';
-import { mdiArrowDown, mdiArrowUp, mdiCalendarArrowRight, mdiThermometerLines, mdiWeatherWindy, mdiAirConditioner, mdiBedKingOutline, mdiFan, mdiFire, mdiMinus, mdiPlus, mdiPower, mdiSnowflake, mdiTelevision, mdiThermostatAuto, mdiWaterPercent } from '@mdi/js';
+import { mdiArrowDown, mdiArrowUp, mdiCalendarArrowRight, mdiThermometerLines, mdiWeatherWindy, mdiBedKingOutline, mdiFan, mdiFire, mdiMinus, mdiPlus, mdiPower, mdiSnowflake, mdiTelevision, mdiThermostatAuto, mdiWaterPercent } from '@mdi/js';
 import { Icon } from '../ui';
 import { c, tempColour } from '../tokens';
 import { E } from '../entities';
@@ -60,11 +60,16 @@ function Outdoor() {
               °C
             </span>
           </div>
-          <div className="ellipsis" style={{ fontSize: 15, fontWeight: 500, marginTop: 4 }}>
-            {CONDITION[cond]?.[0] ?? ''}
-          </div>
         </div>
-        {cond && <Icon path={conditionIcon(cond, new Date(), isNight(new Date()))} size={44} color={c.forecastIcon} />}
+        {/* The condition sits under its icon */}
+        {cond && (
+          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, minWidth: 0, maxWidth: '50%' }}>
+            <Icon path={conditionIcon(cond, new Date(), isNight(new Date()))} size={44} color={c.forecastIcon} />
+            <div className="ellipsis" style={{ fontSize: 15, fontWeight: 500, maxWidth: '100%' }}>
+              {CONDITION[cond]?.[0] ?? ''}
+            </div>
+          </div>
+        )}
       </div>
 
       <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1.1fr) minmax(0, 0.95fr) minmax(0, 1.25fr)', gap: 8 }}>
@@ -177,13 +182,14 @@ export function Ac({ onClose, style }: { onClose?: () => void; style?: React.CSS
     { name: 'Swing', opts: SWINGS, value: a.swing_mode, pick: (v) => call('climate.set_swing_mode', E.ac, { swing_mode: v }) },
     { name: 'Preset', opts: PRESETS, value: a.preset_mode, pick: (v) => call('climate.set_preset_mode', E.ac, { preset_mode: v }) },
   ];
-  const big = { height: 52, borderRadius: P.btn, background: c.area, display: 'flex', alignItems: 'center', justifyContent: 'center' } as const;
+  // − / + as tall as the mode buttons below (60); on the phone the power button matches them
+  const big = { height: 60, borderRadius: P.surface, background: c.area, display: 'flex', alignItems: 'center', justifyContent: 'center' } as const;
 
   return (
     <PCard style={style}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
         <Badge>
-          <Icon path={mdiAirConditioner} size={20} color={on ? c.text : c.icon} />
+          <Icon path={mdiWeatherWindy} size={20} color={on ? c.text : c.icon} />
         </Badge>
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{ fontSize: 17, fontWeight: 600 }}>Air conditioner</div>
@@ -193,7 +199,7 @@ export function Ac({ onClose, style }: { onClose?: () => void; style?: React.CSS
           onClick={() => call(on ? 'climate.turn_off' : 'climate.turn_on', E.ac)}
           aria-label={on ? 'Turn AC off' : 'Turn AC on'}
           aria-pressed={on}
-          style={{ width: P.control, height: P.control, borderRadius: P.btn, background: on ? c.selected : c.area, display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none' }}
+          style={{ ...(onClose ? { width: P.control, height: P.control, borderRadius: P.btn } : { width: 64, height: 60, borderRadius: P.surface }), background: on ? c.selected : c.area, display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none' }}
         >
           <Icon path={mdiPower} size={22} color={on ? c.onSelected : c.textSoft} />
         </button>

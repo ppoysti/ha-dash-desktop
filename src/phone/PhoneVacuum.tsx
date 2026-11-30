@@ -3,7 +3,7 @@
  * big action. Same data and actions as the wall's floor plan (useVacuumView); the phone shows
  * tiles because a floor plan is too small to tap on a phone.
  */
-import { mdiFloorPlan, mdiHomeImportOutline, mdiPause, mdiPlay, mdiRobotVacuum, mdiStop } from '@mdi/js';
+import { mdiFloorPlan, mdiHomeImportOutline, mdiPause, mdiPlay, mdiRobotVacuum, mdiStop, mdiWater, mdiWaterOutline } from '@mdi/js';
 import { HaIcon, Icon, Strip } from '../ui';
 import { c, identity } from '../tokens';
 import { useHass } from '../hass';
@@ -47,12 +47,25 @@ export function PhoneVacuum({ wall = false, resetKey = 0, style }: { wall?: bool
         <Badge>
           <Icon path={mdiRobotVacuum} size={20} color={state === 'ready' ? c.icon : wordColour} />
         </Badge>
-        <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={{ fontSize: 20, fontWeight: 600, color: wordColour, lineHeight: 1.15 }}>{word}</div>
-          <div className="ellipsis" style={{ ...lbl, marginTop: 2 }}>
-            {meta.map((m) => m.t).join(' · ')}
+        {wall ? (
+          // Wall: small label + state, like the car's Range and the AC's label (the tiles are this card's big element)
+          <>
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <div style={lbl}>Robot vacuum</div>
+              <div className="ellipsis" style={{ fontSize: 15, fontWeight: 600, color: wordColour, marginTop: 2 }}>{word}</div>
+            </div>
+            <div className="ellipsis" style={{ ...lbl, fontSize: 12, textAlign: 'right', flex: 'none', maxWidth: '50%' }}>
+              {meta.map((m) => m.t).join(' · ')}
+            </div>
+          </>
+        ) : (
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <div style={{ fontSize: 20, fontWeight: 600, color: wordColour, lineHeight: 1.15 }}>{word}</div>
+            <div className="ellipsis" style={{ ...lbl, marginTop: 2 }}>
+              {meta.map((m) => m.t).join(' · ')}
+            </div>
           </div>
-        </div>
+        )}
       </div>
 
       {alerts.map((a) => (
@@ -114,14 +127,14 @@ export function PhoneVacuum({ wall = false, resetKey = 0, style }: { wall?: bool
 
       {wall && idle && (
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 8 }}>
-          <PBtn on={mode === 'vacuum'} pressed={mode === 'vacuum'} onClick={() => setMode('vacuum')}>
-            Vacuum
+          {/* It always vacuums; Mop is an on/off extra (on = vacuum & mop) */}
+          <PBtn on={mode === 'vac_and_mop'} pressed={mode === 'vac_and_mop'} onClick={() => setMode(mode === 'vac_and_mop' ? 'vacuum' : 'vac_and_mop')} label="Mop as well">
+            <Icon path={mode === 'vac_and_mop' ? mdiWater : mdiWaterOutline} size={20} color={mode === 'vac_and_mop' ? c.onSelected : c.textSoft} />
+            Mop
           </PBtn>
-          <PBtn on={mode === 'vac_and_mop'} pressed={mode === 'vac_and_mop'} onClick={() => setMode('vac_and_mop')} label="Vacuum and mop">
-            + Mop
-          </PBtn>
-          <PBtn accent disabled={!n} onClick={actions.clean} style={{ gridColumn: 'span 2' }}>
-            <span style={num}>{n === rooms.length ? 'Clean all' : n ? `Clean ${n} room${n === 1 ? '' : 's'}` : 'Pick rooms'}</span>
+          <PBtn accent disabled={!n} onClick={actions.clean} style={{ gridColumn: 'span 3' }}>
+            <Icon path={mdiPlay} size={18} color={!n ? c.disabled : c.onSelected} />
+            <span style={num}>{n === rooms.length ? (mode === 'vac_and_mop' ? 'Vacuum & mop all' : 'Vacuum all') : n ? `${mode === 'vac_and_mop' ? 'Vacuum & mop' : 'Vacuum'} ${n} room${n === 1 ? '' : 's'}` : 'Pick rooms'}</span>
           </PBtn>
         </div>
       )}
@@ -138,7 +151,7 @@ export function PhoneVacuum({ wall = false, resetKey = 0, style }: { wall?: bool
             ['vac_and_mop', 'Vacuum & mop'],
           ] as const
         ).map(([id, name]) => (
-          <PBtn key={id} on={mode === id} pressed={mode === id} onClick={() => setMode(id)}>
+          <PBtn key={id} on={mode === id} pressed={mode === id} onClick={() => setMode(id)} style={{ height: 52, fontSize: 16 }}>
             {name}
           </PBtn>
         ))}

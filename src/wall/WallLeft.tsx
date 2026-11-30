@@ -439,9 +439,12 @@ export function PriceSheet({ onClose }: { onClose: () => void }) {
     { name: 'Lowest', v: lowest?.cents, t: lowest?.t },
   ];
   return (
-    <PCard className="appear" style={{ position: 'absolute', inset: 0, zIndex: 5 }}>
+    <PCard className="fade" style={{ position: 'absolute', inset: 0, zIndex: 5 }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-        <div style={{ flex: 1, fontSize: 20, fontWeight: 600 }}>Electricity · next 12 h</div>
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <div style={{ fontSize: 20, fontWeight: 600 }}>Electricity</div>
+          <div className="ellipsis" style={{ fontSize: 13, color: c.label }}>Next 12 hours</div>
+        </div>
         <PBtn onClick={onClose} style={{ width: 88, flex: 'none' }}>
           Close
         </PBtn>

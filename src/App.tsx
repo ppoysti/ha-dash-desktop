@@ -17,7 +17,7 @@ import { Ac } from './phone/PhoneClimate';
 import { PhoneVacuum } from './phone/PhoneVacuum';
 import { PBtn, PCard } from './phone/ui';
 import { Electricity, Hero, Indoor, Outdoor, PriceSheet } from './wall/WallLeft';
-import { AcCard, CarCard } from './wall/WallRight';
+import { AcCard, CarCard, CarSummary } from './wall/WallRight';
 import { LightsRow, RoomPanel } from './wall/WallLights';
 
 /** When the connection to HA drops: clock shows "Offline · N min", everything else dims to 45 %. */
@@ -64,7 +64,7 @@ const sheet: React.CSSProperties = {
 };
 
 /** A sheet with a title row and Close (none for views that bring their own); the body fills the rest. */
-function Sheet({ title, onClose, children }: { title?: string; onClose: () => void; children: React.ReactNode }) {
+function Sheet({ title, sub, onClose, children }: { title?: string; sub?: React.ReactNode; onClose: () => void; children: React.ReactNode }) {
   return (
     <PCard className="appear" style={sheet}>
       {title && (
@@ -76,7 +76,14 @@ function Sheet({ title, onClose, children }: { title?: string; onClose: () => vo
             flex: 'none',
           }}
         >
-          <div style={{ flex: 1, fontSize: 20, fontWeight: 600 }}>{title}</div>
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <div style={{ fontSize: 20, fontWeight: 600 }}>{title}</div>
+            {sub && (
+              <div className="ellipsis" style={{ fontSize: 13, color: c.label }}>
+                {sub}
+              </div>
+            )}
+          </div>
           <PBtn onClick={onClose} style={{ width: 88, flex: 'none' }}>
             Close
           </PBtn>
@@ -179,14 +186,10 @@ export function App() {
         <AcCard onMore={() => setRight('ac')} />
         <PhoneVacuum wall resetKey={resetKey} style={{ flex: '1 1 0', minHeight: 200 }} />
         {right === 'ac' && <Ac onClose={() => setRight(null)} style={{ ...sheet, overflow: 'auto' }} />}
-        {right === 'carMore' && (
-          <Sheet title="Car" onClose={() => setRight(null)}>
-            <CarMore onBack={() => setRight(null)} onDeparture={() => setRight('departure')} />
-          </Sheet>
-        )}
-        {right === 'departure' && (
-          <Sheet onClose={() => setRight('carMore')}>
-            <DepartureSettings onBack={() => setRight('carMore')} />
+        {/* One sheet for Car › More and Departure, so moving between them swaps the content without the card fading in again */}
+        {(right === 'carMore' || right === 'departure') && (
+          <Sheet title={right === 'carMore' ? 'Car' : undefined} sub={<CarSummary />} onClose={() => setRight(null)}>
+            {right === 'carMore' ? <CarMore onDeparture={() => setRight('departure')} /> : <DepartureSettings onBack={() => setRight('carMore')} />}
           </Sheet>
         )}
         {right === 'pin' && (

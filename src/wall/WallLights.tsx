@@ -24,7 +24,9 @@ export function LightsRow({ openRoom, onOpen }: { openRoom: string | null; onOpe
         flex: 1,
         display: 'grid',
         gridTemplateColumns: `repeat(${rooms.length + 1}, minmax(0, 1fr))`,
+        gridTemplateRows: 'minmax(0, 1fr)',
         gap: 10,
+        padding: 12,
         minHeight: 0,
       }}
     >
@@ -52,7 +54,7 @@ export function LightsRow({ openRoom, onOpen }: { openRoom: string | null; onOpe
                 position: 'absolute',
                 inset: 0,
                 background: 'transparent',
-                padding: 12,
+                padding: 10,
                 display: 'flex',
                 flexDirection: 'column',
                 justifyContent: 'space-between',
@@ -65,7 +67,7 @@ export function LightsRow({ openRoom, onOpen }: { openRoom: string | null; onOpe
                   justifyContent: 'flex-end',
                   alignItems: 'center',
                   gap: 4,
-                  paddingTop: 4,
+                  paddingTop: 2,
                   width: '100%',
                 }}
               >
@@ -83,7 +85,7 @@ export function LightsRow({ openRoom, onOpen }: { openRoom: string | null; onOpe
                   ))}
                 <Icon path={mdiChevronRight} size={16} color={c.label} style={{ marginLeft: 4 }} />
               </span>
-              <span style={{ minWidth: 0, width: '100%' }}>
+              <span style={{ minWidth: 0, width: '100%', lineHeight: 1.2 }}>
                 <span
                   className="ellipsis"
                   style={{
@@ -117,10 +119,10 @@ export function LightsRow({ openRoom, onOpen }: { openRoom: string | null; onOpe
               aria-label={`${on ? 'Turn off' : 'Turn on'} ${r.name}`}
               style={{
                 position: 'absolute',
-                left: 12,
-                top: 12,
-                width: P.control,
-                height: P.control,
+                left: 10,
+                top: 10,
+                width: 40,
+                height: 40,
                 borderRadius: P.btn,
                 background: on ? c.warm : c.controlInArea,
                 display: 'flex',
@@ -154,7 +156,10 @@ export function LightsRow({ openRoom, onOpen }: { openRoom: string | null; onOpe
         style={{
           borderRadius: P.tile,
           background: c.area,
-          padding: 12,
+          padding: 10,
+          minHeight: 0,
+          overflow: 'hidden',
+          lineHeight: 1.2,
           display: 'flex',
           flexDirection: 'column',
           justifyContent: 'space-between',
@@ -165,8 +170,8 @@ export function LightsRow({ openRoom, onOpen }: { openRoom: string | null; onOpe
       >
         <span
           style={{
-            width: P.control,
-            height: P.control,
+            width: 40,
+            height: 40,
             borderRadius: P.btn,
             background: totalOn ? c.warm : c.controlInArea,
             display: 'flex',

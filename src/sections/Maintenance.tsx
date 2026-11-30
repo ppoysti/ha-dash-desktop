@@ -6,7 +6,8 @@
 import { createContext, useContext, useState, type CSSProperties, type ReactNode } from 'react';
 import { mdiBatteryHigh, mdiChevronDown, mdiChevronUp, mdiLanDisconnect, mdiShieldCheckOutline, mdiUpdate, mdiWrenchOutline } from '@mdi/js';
 import { Area, Icon } from '../ui';
-import { c, space, type Level } from '../tokens';
+import { alpha, c, space, type Level } from '../tokens';
+import { Badge } from '../phone/ui';
 import { E } from '../entities';
 import { useHass, type Hass } from '../hass';
 import { useConfig, type AlertOptions } from '../config';
@@ -133,7 +134,8 @@ export function useStatusSummary() {
   const statusWord = m.issues ? `${m.issues} issue${m.issues === 1 ? '' : 's'}` : 'All good';
   const statusColour = m.overall === 'alert' ? c.red : m.overall === 'warn' ? c.amber : c.green;
   const devicesText = m.off.length ? `${m.off.length} device${m.off.length === 1 ? '' : 's'} offline` : 'All online';
-  return { m, backupText, statusWord, statusColour, version: hass.config?.version ?? '–', devicesText };
+  const backupDate = Number.isFinite(m.backupTime) ? (() => { const d = new Date(m.backupTime); return `${d.getDate()} ${d.toLocaleString('en-GB', { month: 'short' })}`; })() : '–';
+  return { m, backupText, backupDate, statusWord, statusColour, version: hass.config?.version ?? '–', devicesText };
 }
 
 /* ---------- view ---------- */
@@ -215,7 +217,7 @@ const Stat = ({ name, value, unit, colour, ring }: { name: string; value: number
  * (its status card with the settings button) and `page` (the tab page scrolls, not this list).
  */
 export function Maintenance({ header, page = false }: { header?: ReactNode; page?: boolean } = {}) {
-  const { m, backupText, statusWord, statusColour, version } = useStatusSummary();
+  const { m, backupDate, statusWord, statusColour, version } = useStatusSummary();
   const [open, setOpen] = useState<Record<string, boolean>>({});
   const tog = (k: string) => setOpen((o) => ({ ...o, [k]: !o[k] }));
 
@@ -305,24 +307,29 @@ export function Maintenance({ header, page = false }: { header?: ReactNode; page
   return (
     <PhoneLook.Provider value={page}>
     <div className={page ? 'appear' : 'scroll appear'} style={{ flex: page ? 'none' : 1, minHeight: 0, display: 'flex', flexDirection: 'column', gap: space.gap, paddingBottom: page ? 0 : 16 }}>
-      {header ?? <Area style={{ flex: 'none', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
-        <div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: space.iconText, fontSize: 13, color: c.label }}>
-            <Icon path={mdiShieldCheckOutline} />
-            Status
+      {header ?? (
+        // Wall header: status word with its badge, then backup / HA / devices as label-over-value columns
+        <Area style={{ flex: 'none', display: 'flex', flexDirection: 'column', gap: 12 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+            <Badge size={40} bg={m.overall ? alpha(statusColour, 14) : c.controlInArea}>
+              <Icon path={mdiWrenchOutline} size={22} color={statusColour} />
+            </Badge>
+            <div style={{ fontSize: 28, fontWeight: 600, letterSpacing: -0.5, lineHeight: 1.1, whiteSpace: 'nowrap', color: statusColour }}>{statusWord}</div>
           </div>
-          <div style={{ marginTop: 2, fontSize: 32, fontWeight: 600, letterSpacing: -1, lineHeight: 1.1, whiteSpace: 'nowrap', color: statusColour }}>{statusWord}</div>
-        </div>
-        <div style={{ textAlign: 'right', display: 'flex', flexDirection: 'column', gap: 2, fontSize: 13, color: c.label }}>
-          <div>
-            Last backup <span style={{ color: m.backupOld ? c.amber : c.textSoft }}>{backupText}</span>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1.25fr 1fr', gap: 8 }}>
+            {[
+              ['Last backup', backupDate, m.backupOld ? c.amber : c.text],
+              ['Home Assistant', version, c.text],
+              m.off.length ? ['Devices', `${m.off.length} offline`, c.amber] : ['All devices', 'Online', c.text],
+            ].map(([k, v, col]) => (
+              <div key={k} style={{ minWidth: 0 }}>
+                <div className="ellipsis" style={{ fontSize: 12, color: c.label }}>{k}</div>
+                <div className="ellipsis" style={{ fontSize: 15, fontWeight: 600, marginTop: 2, color: col, fontVariantNumeric: 'tabular-nums' }}>{v}</div>
+              </div>
+            ))}
           </div>
-          <div>
-            Home Assistant <span style={{ color: c.textSoft }}>{version}</span>
-          </div>
-          <div style={{ color: m.off.length ? c.amber : c.label }}>{m.off.length ? `${m.off.length} device${m.off.length === 1 ? '' : 's'} offline` : 'All devices online'}</div>
-        </div>
-      </Area>}
+        </Area>
+      )}
       {ordered.map((s) => s.node)}
     </div>
     </PhoneLook.Provider>

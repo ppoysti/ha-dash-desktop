@@ -57,7 +57,7 @@ export function PhoneLights() {
               <PBtn
                 onClick={() => setPower(hass, ls.map((l) => l.entity), on === 0)}
                 label={`${on ? 'Turn off' : 'Turn on'} all lights in ${r.name}`}
-                style={{ height: 36, padding: '0 14px', fontSize: 13, flex: 'none', color: c.textSoft }}
+                style={{ height: 44, padding: '0 16px', fontSize: 14, flex: 'none', color: c.textSoft }}
               >
                 {on ? 'All off' : 'All on'}
               </PBtn>

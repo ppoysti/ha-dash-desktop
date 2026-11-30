@@ -6,20 +6,29 @@ import { useEffect, useRef, useState } from 'react';
 import { useHass, type Hass } from './hass';
 
 /** Run `load` now and every `everyMs`; keeps the last good value. `deps` restart it. */
-export function usePolled<T>(load: (hass: Hass) => Promise<T>, everyMs: number, deps: unknown[] = []): T | undefined {
+// Last result per cache key, so a sheet that mounts later (e.g. the wall's price chart) draws at once instead of fetching first
+const polledCache = new Map<string, { v: unknown; at: number }>();
+
+export function usePolled<T>(load: (hass: Hass) => Promise<T>, everyMs: number, deps: unknown[] = [], cacheKey?: string): T | undefined {
   const hass = useHass();
   // `hass` is a new object on every state change; read the latest one through a ref so the
   // timer isn't restarted (and the data re-fetched) every time any entity updates.
   const hassRef = useRef(hass);
   hassRef.current = hass;
-  const [value, setValue] = useState<T>();
+  const key = cacheKey && `${cacheKey}|${JSON.stringify(deps)}`;
+  const [value, setValue] = useState<T | undefined>(() => (key ? (polledCache.get(key)?.v as T | undefined) : undefined));
   useEffect(() => {
     let alive = true;
     const run = () =>
       load(hassRef.current)
-        .then((v) => alive && setValue(v))
+        .then((v) => {
+          if (key) polledCache.set(key, { v, at: Date.now() });
+          if (alive) setValue(v);
+        })
         .catch((e) => console.warn('[ha-dash]', e));
-    run();
+    const cached = key ? polledCache.get(key) : undefined;
+    if (cached && Date.now() - cached.at < everyMs) setValue(cached.v as T);
+    else run();
     const id = setInterval(run, everyMs);
     return () => {
       alive = false;
@@ -174,5 +183,6 @@ export function useHourlyPrices(configEntry: string, area = 'FI'): PricePoint[] 
     },
     15 * 60_000,
     [configEntry, area],
+    'nordpool',
   );
 }

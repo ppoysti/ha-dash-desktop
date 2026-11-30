@@ -2,7 +2,7 @@
  * Wall, right column (concept board Main, 30 Nov): the car and AC cards. The vacuum card is the
  * phone's (PhoneVacuum `wall`). Their More views open as sheets over the column (Wall.tsx).
  */
-import { mdiAirConditioner, mdiCarElectric, mdiChevronRight, mdiFan, mdiFire, mdiLockOpenVariantOutline, mdiLockOutline, mdiMinus, mdiPlus, mdiPower, mdiSnowflake, mdiThermostatAuto } from '@mdi/js';
+import { mdiWeatherWindy, mdiCarElectric, mdiChevronRight, mdiFan, mdiFire, mdiLockOpenVariantOutline, mdiLockOutline, mdiMinus, mdiPlus, mdiPower, mdiSnowflake, mdiThermostatAuto } from '@mdi/js';
 import { Icon } from '../ui';
 import { c, tempColour } from '../tokens';
 import { E } from '../entities';
@@ -202,7 +202,7 @@ export function AcCard({ onMore }: { onMore: () => void }) {
         }}
       >
         <Badge>
-          <Icon path={mdiAirConditioner} size={20} color={on ? c.text : c.icon} />
+          <Icon path={mdiWeatherWindy} size={20} color={on ? c.text : c.icon} />
         </Badge>
         <div style={{ minWidth: 0 }}>
           <div style={lbl}>Air conditioner</div>
@@ -256,5 +256,18 @@ export function AcCard({ onMore }: { onMore: () => void }) {
         <Icon path={mdiChevronRight} size={14} color={c.text} />
       </PBtn>
     </PCard>
+  );
+}
+
+/** One-line summary under the Car sheet's title (concept: "84 km · Battery 25 % · Charging"). */
+export function CarSummary() {
+  const range = useNumber(C.range);
+  const battery = useNumber(C.battery);
+  const charging = useEntity(C.charging)?.state === 'on';
+  const plugged = useEntity(C.plugged)?.state === 'on';
+  return (
+    <>
+      {range === undefined ? '–' : Math.round(range)} km · Battery {battery === undefined ? '–' : Math.round(battery)} % · {charging ? 'Charging' : plugged ? 'Plugged in' : 'Not plugged in'}
+    </>
   );
 }
