@@ -151,7 +151,8 @@ export function App() {
       {/* Left: clock on the weather picture, outdoor, indoor + electricity */}
       <div style={column}>
         <Hero offlineSince={offlineSince} onStatus={() => setLeft(left === 'maint' ? null : 'maint')} />
-        <div style={{ ...column, flex: '1 0 auto', ...dim }}>
+        {/* Can shrink (and clips) if the card is ever shorter than planned, instead of spilling under the lights row */}
+        <div style={{ ...column, flex: '1 0.01 auto', overflow: 'hidden', ...dim }}>
           <Outdoor />
           <div
             style={{

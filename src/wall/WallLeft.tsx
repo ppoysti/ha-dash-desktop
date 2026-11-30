@@ -323,7 +323,7 @@ function IndoorRoom({ name, temp, humidity }: { name: string; temp: string; humi
 
 export function Indoor() {
   return (
-    <PCard style={{ gap: 8, minHeight: 0 }}>
+    <PCard style={{ gap: 8, minHeight: 0, overflow: 'hidden' }}>
       <div
         style={{
           display: 'flex',

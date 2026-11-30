@@ -113,6 +113,7 @@ export function PhoneVacuum({ wall = false, resetKey = 0, style }: { wall?: bool
           <PBtn accent disabled={!n} onClick={actions.clean} style={{ gridColumn: 'span 3' }}>
             <Icon path={mdiPlay} size={18} color={!n ? c.disabled : c.onSelected} />
             <span style={num}>{n === rooms.length ? (mode === 'vac_and_mop' ? 'Vacuum & mop all' : 'Vacuum all') : n ? `${mode === 'vac_and_mop' ? 'Vacuum & mop' : 'Vacuum'} ${n} room${n === 1 ? '' : 's'}` : 'Pick rooms'}</span>
+            <span aria-hidden style={{ width: 18, flex: 'none' }} /* balances the play icon so the text itself is centred */ />
           </PBtn>
         </div>
       )}
@@ -140,6 +141,7 @@ export function PhoneVacuum({ wall = false, resetKey = 0, style }: { wall?: bool
         <PBtn accent disabled={!n} onClick={actions.clean} style={{ height: 52, fontSize: 16 }}>
           <Icon path={mdiPlay} size={20} color={c.onSelected} />
           <span style={num}>{n === rooms.length ? 'Clean all rooms' : n ? `Clean ${n} room${n === 1 ? '' : 's'}` : 'Select rooms to clean'}</span>
+          <span aria-hidden style={{ width: 20, flex: 'none' }} />
         </PBtn>
       ) : (
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 8 }}>

@@ -75,7 +75,9 @@ export class HaDashCard extends HTMLElement {
     if (this.touching || Date.now() < this.settleUntil) return;
     // Page-relative top: an overscrolled page (negative scrollY) must not move the card's measured top
     const top = Math.max(0, this.getBoundingClientRect().top + Math.min(0, window.scrollY));
-    const vh = window.visualViewport?.height ?? window.innerHeight;
+    // Layout viewport, not visualViewport: the visual one shrinks with any pinch-zoom (and briefly when
+    // the app returns to the foreground), which left the card shorter than the screen.
+    const vh = document.documentElement.clientHeight || window.innerHeight;
     const phone = this.isPhone();
     const h = `${Math.max(phone ? 400 : 600, Math.floor(vh - top))}px`;
     if (this.mount.style.height !== h) this.mount.style.height = h;
@@ -129,6 +131,10 @@ export class HaDashCard extends HTMLElement {
     }
     window.addEventListener('resize', this.onResize);
     window.visualViewport?.addEventListener('resize', this.onResize);
+    // Waking up / returning to the app: measure again right away
+    document.addEventListener('visibilitychange', this.onResize);
+    window.addEventListener('pageshow', this.onResize);
+    window.addEventListener('focus', this.onResize);
     window.addEventListener('touchstart', this.onTouchStart, { passive: true, capture: true });
     window.addEventListener('touchend', this.onTouchEnd, { passive: true, capture: true });
     window.addEventListener('touchcancel', this.onTouchEnd, { passive: true, capture: true });
@@ -142,6 +148,9 @@ export class HaDashCard extends HTMLElement {
   disconnectedCallback() {
     clearInterval(this.fitTimer);
     clearTimeout(this.settleTimer);
+    document.removeEventListener('visibilitychange', this.onResize);
+    window.removeEventListener('pageshow', this.onResize);
+    window.removeEventListener('focus', this.onResize);
     window.removeEventListener('touchstart', this.onTouchStart, { capture: true });
     window.removeEventListener('touchend', this.onTouchEnd, { capture: true });
     window.removeEventListener('touchcancel', this.onTouchEnd, { capture: true });
