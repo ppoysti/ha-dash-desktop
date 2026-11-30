@@ -10,7 +10,7 @@
  */
 import { mdiLightningBoltOutline, mdiWrenchOutline, mdiThermometer } from '@mdi/js';
 import { Icon } from '../ui';
-import { alpha, c, tempColour } from '../tokens';
+import { c, tempColour } from '../tokens';
 import { E } from '../entities';
 import { useNumber } from '../hass';
 import { CONDITION, conditionIcon, fmtTemp } from '../sections/Weather';
@@ -126,7 +126,7 @@ export function PhoneHeader({ atTop, onClimate, onStatus }: { atTop: boolean; on
           <Icon path={mdiLightningBoltOutline} size={16} color={price.cents === undefined ? c.icon : price.colour} />
           {price.cents === undefined ? '–' : `${price.cents} c`}
         </button>
-        <button onClick={onStatus} aria-label={`System status: ${st.statusWord}`} style={{ ...pill, fontSize: 13, background: statusBg, color: c.text /* text stays white; only the icon (and border) carry the colour */, border: level ? `1px solid ${alpha(st.statusColour, 30)}` : 0 }}>
+        <button onClick={onStatus} aria-label={`System status: ${st.statusWord}`} style={{ ...pill, fontSize: 13, background: statusBg, color: c.text /* text stays white; only the icon (and the tint) carry the colour */, border: 0 }}>
           <Icon path={mdiWrenchOutline} size={16} color={st.statusColour} />
           {level ? st.m.issues : 'OK'}
         </button>
