@@ -51,10 +51,10 @@ export function PriceChart() {
         now: i === 0,
         label: hourLabel(s.t, i === 0, i),
       }))}
-      hi={String(hi)}
-      lo={String(lo)}
-      mid={hi - lo >= 2 ? String(Math.round((hi + lo) / 2)) : undefined}
-      labelWidth={18}
+      hi={`${hi} c`}
+      lo={`${lo} c`}
+      mid={hi - lo >= 2 ? `${Math.round((hi + lo) / 2)} c` : undefined}
+      labelWidth={30}
       barGap={4}
       minFrac={0.08}
       aria={`Electricity price, next 12 hours, ${lo} to ${hi} cents per kWh`}

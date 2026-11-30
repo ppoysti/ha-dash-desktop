@@ -3,7 +3,7 @@
  * picture, the outdoor card, and the Indoor and Electricity tiles. The electricity chart and the
  * system status open as sheets over the column (see Wall.tsx).
  */
-import { mdiArrowDown, mdiArrowUp, mdiLightningBolt, mdiWrenchOutline, mdiThermometer, mdiWaterOutline } from '@mdi/js';
+import { mdiArrowDown, mdiArrowRight, mdiArrowUp, mdiClockOutline, mdiLightningBolt, mdiWrenchOutline, mdiThermometer, mdiWaterOutline } from '@mdi/js';
 import { Dot, Icon } from '../ui';
 import { alpha, c, tempColour } from '../tokens';
 import { E } from '../entities';
@@ -351,95 +351,38 @@ export function Indoor({ onOpen }: { onOpen?: () => void }) {
   );
 }
 
-/** Electricity tile: price now, a mini chart of the next 12 h, next hour and lowest. Tap → chart sheet. */
+/**
+ * Electricity card, laid out like Indoor: label › and its icon, then two rows — small label, big value,
+ * a quiet detail on the right (next hour; the lowest hour's time). The 12 h chart is in the sheet.
+ */
 export function Electricity({ onOpen }: { onOpen: () => void }) {
-  const { slots, now, next, lowest, hi, lo, priceColour } = usePriceSlots();
+  const { now, next, lowest, priceColour } = usePriceSlots();
+  const row = (name: string, v: number | undefined, icon: string, detail: string | undefined) => (
+    <div style={{ minWidth: 0 }}>
+      <div className="ellipsis" style={{ fontSize: 13, color: c.textSoft }}>
+        {name}
+      </div>
+      <div style={{ display: 'flex', alignItems: 'baseline', whiteSpace: 'nowrap' }}>
+        <span style={{ fontSize: 30, fontWeight: 600, lineHeight: 1.1, color: v === undefined ? c.text : priceColour(v), ...num }}>{v ?? '–'}</span>
+        <span style={{ fontSize: 14, color: c.label, marginLeft: 4 }}>c</span>
+        {detail && (
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 3, marginLeft: 'auto', paddingLeft: 8, fontSize: 14, color: c.label, ...num, letterSpacing: 0 }}>
+            <Icon path={icon} size={14} color={c.forecastIcon} />
+            {detail}
+          </span>
+        )}
+      </div>
+    </div>
+  );
   return (
-    <button
-      onClick={onOpen}
-      aria-label="Open electricity prices"
-      style={{
-        background: c.card,
-        border: `1px solid ${c.hairline}`,
-        borderRadius: P.card,
-        padding: 16,
-        display: 'flex',
-        flexDirection: 'column',
-        gap: 6,
-        textAlign: 'left',
-        minWidth: 0,
-        minHeight: 0,
-        overflow: 'hidden',
-      }}
-    >
-      <span
-        style={{
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          width: '100%',
-        }}
-      >
+    <PCard onClick={onOpen} style={{ gap: 8, minHeight: 0, overflow: 'hidden', cursor: 'pointer' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <OpenLabel>Electricity</OpenLabel>
         <Icon path={mdiLightningBolt} size={18} color={now === undefined ? c.icon : priceColour(now)} />
-      </span>
-      <span style={{ display: 'flex', alignItems: 'baseline', gap: 6 }}>
-        <span
-          style={{
-            fontSize: 40,
-            fontWeight: 600,
-            lineHeight: 1,
-            color: now === undefined ? c.text : priceColour(now),
-            ...num,
-          }}
-        >
-          {now ?? '–'}
-        </span>
-        <span style={{ fontSize: 14, color: c.label }}>c/kWh</span>
-      </span>
-      <span
-        style={{
-          display: 'flex',
-          alignItems: 'flex-end',
-          gap: 2,
-          height: 18,
-          width: '100%',
-          marginTop: 'auto',
-          flex: 'none',
-        }}
-      >
-        {slots.map((s) => (
-          <span
-            key={s.t}
-            style={{
-              flex: 1,
-              height: s.cents === undefined ? 2 : `${Math.max(15, ((s.cents - lo) / Math.max(hi - lo, 1)) * 100)}%`,
-              borderRadius: 2,
-              background: s.cents === undefined ? c.ring : priceColour(s.cents),
-            }}
-          />
-        ))}
-      </span>
-      <span
-        style={{
-          fontSize: 13,
-          lineHeight: 1.5,
-          color: c.textSoft,
-          whiteSpace: 'nowrap',
-        }}
-      >
-        {next !== undefined && (
-          <span style={{ display: 'block' }}>
-            Next hour <b style={{ color: priceColour(next), fontWeight: 600 }}>{next} c</b>
-          </span>
-        )}
-        {lowest && (
-          <span style={{ display: 'block' }}>
-            Lowest <b style={{ color: priceColour(lowest.cents), fontWeight: 600 }}>{lowest.cents} c</b> · {hhmm00(lowest.t)}
-          </span>
-        )}
-      </span>
-    </button>
+      </div>
+      {row('Now', now, mdiArrowRight, next === undefined ? undefined : `${next} c`)}
+      {row('Lowest', lowest?.cents, mdiClockOutline, lowest ? hhmm00(lowest.t) : undefined)}
+    </PCard>
   );
 }
 
