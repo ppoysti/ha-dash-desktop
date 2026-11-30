@@ -31,7 +31,7 @@ function iconColour(g: SceneGroup, day: boolean) {
   return c.forecastIcon;
 }
 
-const glass = 'rgba(11,13,12,.6)';
+const glass = 'rgba(9,19,15,.6)';
 /** Every pill is the same width whatever it holds (room for "125 c" / "12°" / "12"). */
 const PILL_W = 74;
 const pill = { width: PILL_W, height: 36, borderRadius: 11, padding: '0 6px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 4, fontSize: 15, fontWeight: 600, flex: 'none', whiteSpace: 'nowrap', ...num } as const;
