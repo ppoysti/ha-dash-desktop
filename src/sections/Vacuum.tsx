@@ -96,8 +96,14 @@ export function Vacuum({ resetKey }: { resetKey: number }) {
   const chosen = order.filter((a) => sel[a]);
   const n = chosen.length;
 
-  const current = rooms.find((r) => r.sensor === curSensor);
+  // The room sensor still names the dock's room for the first minutes of a run, and the robot
+  // drives through rooms that aren't in the run. During a dashboard run, only a room that is part
+  // of the run counts as "current"; anything else is shown as being on the way.
+  const sensed = rooms.find((r) => r.sensor === curSensor);
+  const running = state === 'cleaning' || state === 'paused' || state === 'error';
+  const current = running && run && sensed && !run.order.includes(sensed.area) ? undefined : sensed;
   const roomName = current?.name;
+  const onTheWay = running && !!run && !current;
   const vb = vacuum.viewBox.split(/[ ,]+/).map(Number);
   const { ref, scale } = useSvgScale(vb[2]);
 
@@ -130,7 +136,7 @@ export function Vacuum({ resetKey }: { resetKey: number }) {
 
   const meta: { t: string; color: string }[] = [{ t: `Battery ${battery === undefined ? '–' : Math.round(battery)} %`, color: c.label }];
   if (state === 'ready') meta.push({ t: 'Docked', color: c.textSoft });
-  if (state === 'cleaning') meta.push({ t: roomName ? `In ${roomName}` : 'Cleaning', color: c.textSoft });
+  if (state === 'cleaning') meta.push({ t: roomName ? `In ${roomName}` : onTheWay ? (run!.done.length ? 'Moving to the next room' : 'Heading to the first room') : 'Cleaning', color: c.textSoft });
   if (state === 'paused') meta.push({ t: roomName ? `Paused in ${roomName}` : 'Paused', color: c.textSoft });
   if (state === 'error') meta.push({ t: roomName ? `Stopped in ${roomName}` : 'Stopped', color: c.textSoft });
   if (state === 'returning') meta.push({ t: 'Heading to the dock', color: c.textSoft });
