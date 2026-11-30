@@ -140,11 +140,11 @@ export function useStatusSummary() {
 
 /* ---------- view ---------- */
 
-function Ring({ pct, colour, aria }: { pct: number; colour: string; aria: string }) {
+function Ring({ pct, colour, aria, size = 40 }: { pct: number; colour: string; aria: string; size?: number }) {
   // The circle's circumference is 2π·16 ≈ 100.5, so the dash length is the percentage (×1.005)
   const dash = `${(Math.max(0, Math.min(100, pct)) * 1.005).toFixed(1)} 101`;
   return (
-    <svg width={40} height={40} viewBox="0 0 40 40" role="img" aria-label={aria} style={{ flex: 'none', transform: 'rotate(-90deg)' }}>
+    <svg width={size} height={size} viewBox="0 0 40 40" role="img" aria-label={aria} style={{ flex: 'none', transform: 'rotate(-90deg)' }}>
       <circle cx={20} cy={20} r={16} fill="none" stroke={c.ring} strokeWidth={4} />
       <circle cx={20} cy={20} r={16} fill="none" stroke={colour} strokeWidth={4} strokeLinecap="round" strokeDasharray={dash} />
     </svg>
@@ -197,20 +197,42 @@ const Row = ({ title, sub, right, rightColour }: { title: string; sub?: string; 
   </div>
 );
 
-const Stat = ({ name, value, unit, colour, ring }: { name: string; value: number; unit: string; colour: string; ring?: ReactNode }) => (
-  <div style={{ background: c.control, borderRadius: 12, padding: space.gap, display: 'flex', alignItems: 'center', gap: space.gap, minHeight: 72 }}>
-    <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 4 }}>
-      <div className="clamp2" style={{ fontSize: 13, color: c.label, lineHeight: 1.3 }}>
-        {name}
-      </div>
-      <div style={{ fontSize: 22, fontWeight: 500, whiteSpace: 'nowrap', lineHeight: 1.2, color: colour }}>
-        {value}
-        <span className="unit">{unit}</span>
-      </div>
+/**
+ * A battery / upkeep tile. Phone: name and value on the left, ring on the right. Wall (narrow
+ * tiles in the System status sheet): the name gets the full width, value and a smaller ring below.
+ */
+const Stat = ({ name, value, unit, colour, ring }: { name: string; value: number; unit: string; colour: string; ring?: (size: number) => ReactNode }) => {
+  const phone = useContext(PhoneLook);
+  const val = (
+    <div style={{ fontSize: phone ? 22 : 20, fontWeight: 500, whiteSpace: 'nowrap', lineHeight: 1.2, color: colour }}>
+      {value}
+      <span className="unit">{unit}</span>
     </div>
-    {ring}
-  </div>
-);
+  );
+  if (!phone)
+    return (
+      <div style={{ background: c.control, borderRadius: 12, padding: '8px 10px', display: 'flex', flexDirection: 'column', gap: 4, minWidth: 0 }}>
+        <div className="ellipsis" style={{ fontSize: 12, color: c.label }}>
+          {name}
+        </div>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
+          {val}
+          {ring?.(28)}
+        </div>
+      </div>
+    );
+  return (
+    <div style={{ background: c.control, borderRadius: 12, padding: space.gap, display: 'flex', alignItems: 'center', gap: space.gap, minHeight: 72 }}>
+      <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 4 }}>
+        <div className="clamp2" style={{ fontSize: 13, color: c.label, lineHeight: 1.3 }}>
+          {name}
+        </div>
+        {val}
+      </div>
+      {ring?.(40)}
+    </div>
+  );
+};
 
 /**
  * The wall shows its own status header and scrolls inside the panel. The phone passes `header`
@@ -267,7 +289,7 @@ export function Maintenance({ header, page = false }: { header?: ReactNode; page
         >
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: space.gap }}>
             {m.bat.map((b) => (
-              <Stat key={b.name} name={b.name} value={b.v} unit="%" colour={levelColour(b.level)} ring={<Ring pct={b.v} colour={levelColour(b.level, c.forecastIcon)} aria={`${b.name} battery ${b.v} %`} />} />
+              <Stat key={b.name} name={b.name} value={b.v} unit="%" colour={levelColour(b.level)} ring={(size) => <Ring size={size} pct={b.v} colour={levelColour(b.level, c.forecastIcon)} aria={`${b.name} battery ${b.v} %`} />} />
             ))}
           </div>
         </Section>
@@ -293,7 +315,7 @@ export function Maintenance({ header, page = false }: { header?: ReactNode; page
                 value={u.v}
                 unit={u.unit}
                 colour={levelColour(u.level)}
-                ring={u.ring !== undefined ? <Ring pct={u.ring} colour={levelColour(u.level, c.forecastIcon)} aria={`${u.name}, ${Math.round(u.ring)} % life left`} /> : undefined}
+                ring={u.ring !== undefined ? (size) => <Ring size={size} pct={u.ring!} colour={levelColour(u.level, c.forecastIcon)} aria={`${u.name}, ${Math.round(u.ring!)} % life left`} /> : undefined}
               />
             ))}
           </div>

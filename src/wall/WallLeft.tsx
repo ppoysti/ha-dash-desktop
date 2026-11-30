@@ -457,7 +457,7 @@ export function PriceSheet({ onClose }: { onClose: () => void }) {
       <div
         style={{
           display: 'grid',
-          gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
+          gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.45fr)', // Lowest also carries its hour
           gap: 8,
         }}
       >
@@ -467,7 +467,7 @@ export function PriceSheet({ onClose }: { onClose: () => void }) {
             style={{
               borderRadius: P.surface,
               background: c.area,
-              padding: '10px 12px',
+              padding: '10px 10px',
               minWidth: 0,
             }}
           >

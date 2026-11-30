@@ -188,6 +188,7 @@ export function AcCard({ onMore }: { onMore: () => void }) {
       temperature: Math.min(a.max_temp ?? 30, Math.max(a.min_temp ?? 16, target + d * step)),
     });
   };
+  const offDim: React.CSSProperties = { opacity: on ? 1 : 0.45, transition: 'opacity 150ms ease-out' };
   return (
     <PCard
       style={{
@@ -203,7 +204,8 @@ export function AcCard({ onMore }: { onMore: () => void }) {
       <PBtn on={on} pressed={on} label={on ? 'Turn AC off' : 'Turn AC on'} onClick={() => call(on ? 'climate.turn_off' : 'climate.turn_on', E.ac)}>
         <Icon path={mdiPower} size={20} color={on ? c.onSelected : c.textSoft} />
       </PBtn>
-      <PBtn label="Lower target temperature" onClick={() => setTemp(-1)}>
+      {/* While off, the controls dim like on the phone: − / + are disabled, a mode button turns the AC on */}
+      <PBtn disabled={!on} label="Lower target temperature" onClick={() => setTemp(-1)} style={offDim}>
         <Icon path={mdiMinus} size={20} color={c.textSoft} />
       </PBtn>
       <div
@@ -217,17 +219,18 @@ export function AcCard({ onMore }: { onMore: () => void }) {
           lineHeight: 1,
           color: on ? tempColour(target) : c.label,
           ...num,
+          ...offDim,
         }}
       >
         {target === undefined ? '–' : `${fmtTemp(target)}°`}
       </div>
-      <PBtn label="Raise target temperature" onClick={() => setTemp(1)}>
+      <PBtn disabled={!on} label="Raise target temperature" onClick={() => setTemp(1)} style={offDim}>
         <Icon path={mdiPlus} size={20} color={c.textSoft} />
       </PBtn>
       {QUICK.map(([id, name, icon]) => {
         const sel = on && mode === id;
         return (
-          <PBtn key={id} on={sel} pressed={sel} onClick={() => call('climate.set_hvac_mode', E.ac, { hvac_mode: id })}>
+          <PBtn key={id} on={sel} pressed={sel} onClick={() => call('climate.set_hvac_mode', E.ac, { hvac_mode: id })} style={offDim}>
             <Icon path={icon} size={18} color={sel ? c.onSelected : c.textSoft} />
             {name}
           </PBtn>

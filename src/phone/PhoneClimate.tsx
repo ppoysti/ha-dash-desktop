@@ -206,7 +206,7 @@ export function Ac({ onClose, style }: { onClose?: () => void; style?: React.CSS
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: P.gap, opacity: on ? 1 : 0.45, transition: 'opacity 150ms ease-out' }}>
         <div style={{ display: 'grid', gridTemplateColumns: '64px minmax(0, 1fr) 64px', alignItems: 'center', gap: 8 }}>
-          <button onClick={() => setTemp(-1)} aria-label="Lower target temperature" style={big}>
+          <button disabled={!on} onClick={() => setTemp(-1)} aria-label="Lower target temperature" style={big}>
             <Icon path={mdiMinus} size={24} color={c.textSoft} />
           </button>
           <div style={{ textAlign: 'center' }}>
@@ -218,7 +218,7 @@ export function Ac({ onClose, style }: { onClose?: () => void; style?: React.CSS
               </span>
             </div>
           </div>
-          <button onClick={() => setTemp(1)} aria-label="Raise target temperature" style={big}>
+          <button disabled={!on} onClick={() => setTemp(1)} aria-label="Raise target temperature" style={big}>
             <Icon path={mdiPlus} size={24} color={c.textSoft} />
           </button>
         </div>

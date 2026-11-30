@@ -96,16 +96,22 @@ export function LightRow({ light }: { light: Light }) {
   const inFlight = useRef(false);
   const lastSent = useRef(0);
   const queued = useRef<number | null>(null);
-  const settleUntil = useRef(0);
-  const pct = drag === null ? (light.on ? (light.pct ?? 100) : 0) : Math.round(drag);
+  // After release: the value let go on. Shown as long as HA's brightness stays within 3 % of it, so the
+  // bar doesn't wiggle while the light fades and reports values a point or two either side.
+  const [hold, setHold] = useState<number | null>(null);
+  const reached = useRef(false);
+  const haPct = light.on ? (light.pct ?? 100) : 0;
+  const pct = drag !== null ? Math.round(drag) : hold !== null ? hold : haPct;
 
-  // Released: drop the dragged value once HA's brightness is within 2 % of it, or after 3 s
   useEffect(() => {
-    if (drag === null || start.current) return;
-    if (light.pct !== null && light.on && Math.abs(light.pct - drag) <= 2) setDrag(null);
-    const t = setTimeout(() => setDrag(null), Math.max(0, settleUntil.current - Date.now()));
+    if (hold === null) return;
+    const near = light.on && light.pct !== null && Math.abs(light.pct - hold) <= 3;
+    if (near) reached.current = true;
+    else if (reached.current) setHold(null); // changed elsewhere after it got there: show HA again
+    // Never got there (failed / limited light): give up after 5 s
+    const t = setTimeout(() => !reached.current && setHold(null), 5000);
     return () => clearTimeout(t);
-  }, [drag, light.pct, light.on]);
+  }, [hold, light.pct, light.on]);
 
   const fromX = (e: React.PointerEvent<HTMLDivElement>) => {
     const r = e.currentTarget.getBoundingClientRect();
@@ -161,11 +167,11 @@ export function LightRow({ light }: { light: Light }) {
     if (!start.current) return;
     start.current = null;
     queued.current = null;
-    const v = fromX(e);
-    settleUntil.current = Date.now() + 3000;
-    setDrag(v);
+    const v = Math.round(fromX(e));
+    reached.current = false;
+    setHold(v);
+    setDrag(null);
     send(v, TRANSITION);
-    setTimeout(() => !start.current && setDrag(null), 3000); // backstop if HA never reports it
   };
   const onCancel = () => {
     start.current = null;
@@ -173,7 +179,7 @@ export function LightRow({ light }: { light: Light }) {
   };
 
   const fallback = light.entity.startsWith('switch.') ? mdiPowerPlugOutline : mdiLightbulbOutline;
-  const on = drag !== null || light.on;
+  const on = drag !== null || hold !== null || light.on;
   const value = !on ? 'Off' : dimmable ? `${pct} %` : 'On';
 
   return (
