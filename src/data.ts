@@ -11,6 +11,9 @@ const polledCache = new Map<string, { v: unknown; at: number }>();
 /**
  * Run `load` now and every `everyMs`, keeping the last good value; `deps` restart it. With a
  * `cacheKey`, the result is shared between instances so a view mounted later draws at once.
+ * A failed load is retried after 30 s (not a whole interval). When the screen wakes up or HA
+ * reconnects, anything older than a minute is loaded again straight away — iOS pauses timers
+ * while the screen is off, so an interval alone would leave stale or missing data on screen.
  */
 export function usePolled<T>(load: (hass: Hass) => Promise<T>, everyMs: number, deps: unknown[] = [], cacheKey?: string): T | undefined {
   const hass = useHass();
@@ -20,25 +23,56 @@ export function usePolled<T>(load: (hass: Hass) => Promise<T>, everyMs: number, 
   hassRef.current = hass;
   const key = cacheKey && `${cacheKey}|${JSON.stringify(deps)}`;
   const [value, setValue] = useState<T | undefined>(() => (key ? (polledCache.get(key)?.v as T | undefined) : undefined));
+  const kick = useRef<() => void>(() => {});
   useEffect(() => {
     let alive = true;
-    const run = () =>
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let lastOk = 0;
+    let busy = false;
+    const schedule = (ms: number) => {
+      clearTimeout(timer);
+      timer = setTimeout(run, ms);
+    };
+    function run() {
+      if (busy) return;
+      busy = true;
       load(hassRef.current)
         .then((v) => {
-          if (key) polledCache.set(key, { v, at: Date.now() });
+          lastOk = Date.now();
+          if (key) polledCache.set(key, { v, at: lastOk });
           if (alive) setValue(v);
+          schedule(everyMs);
         })
-        .catch((e) => console.warn('[ha-dash]', e));
+        .catch((e) => {
+          console.warn('[ha-dash]', e);
+          schedule(30_000);
+        })
+        .finally(() => (busy = false));
+    }
+    // Woken up / reconnected: refresh if the data is older than a minute
+    kick.current = () => alive && Date.now() - lastOk > 60_000 && run();
+    const onVisible = () => document.visibilityState === 'visible' && kick.current();
+    document.addEventListener('visibilitychange', onVisible);
+    window.addEventListener('online', onVisible);
     const cached = key ? polledCache.get(key) : undefined;
-    if (cached && Date.now() - cached.at < everyMs) setValue(cached.v as T);
-    else run();
-    const id = setInterval(run, everyMs);
+    if (cached && Date.now() - cached.at < everyMs) {
+      lastOk = cached.at;
+      setValue(cached.v as T);
+      schedule(everyMs - (Date.now() - cached.at));
+    } else run();
     return () => {
       alive = false;
-      clearInterval(id);
+      clearTimeout(timer);
+      document.removeEventListener('visibilitychange', onVisible);
+      window.removeEventListener('online', onVisible);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, deps);
+  // HA's websocket came back (e.g. after the iPad slept): refresh
+  const connected = (hass as { connected?: boolean }).connected;
+  useEffect(() => {
+    if (connected) kick.current();
+  }, [connected]);
   return value;
 }
 
@@ -175,11 +209,16 @@ export function useHourlyPrices(configEntry: string, area = 'FI'): PricePoint[] 
           resolution: '60',
           areas: [area],
         })
-          .then((r) => r[area] ?? [])
-          .catch(() => []);
+          .then((r) => r[area] ?? []);
       // Nord Pool days are CET delivery days: the first Finnish hour of a day (00–01) belongs to the
       // previous CET date, so fetch yesterday too or "Now" is missing right after midnight.
-      const days = await Promise.all([get(day(-1)), get(day(0)), get(day(1))]);
+      // Yesterday and tomorrow may simply not exist yet (tomorrow before ~14:00 CET): those may fail.
+      // Today must load — if it doesn't (e.g. HA still reconnecting), fail so usePolled retries soon
+      // and keeps the last good prices instead of caching an empty list.
+      const opt = (p: Promise<{ start: string; price: number }[]>) => p.catch(() => []);
+      const days = await Promise.all([opt(get(day(-1))), get(day(0)), opt(get(day(1)))]);
+      const nowHour = Math.floor(Date.now() / 3600_000) * 3600_000;
+      if (!days.flat().some((p) => Date.parse(p.start) <= nowHour && nowHour < Date.parse(p.start) + 3600_000)) throw new Error('Nord Pool: no price for the current hour yet');
       const seen = new Set<string>();
       // Days overlap at their edges; keep each hour once
       return days.flat().filter((p) => !seen.has(p.start) && (seen.add(p.start), true)).map((p) => ({ start: Date.parse(p.start), spot: p.price }));

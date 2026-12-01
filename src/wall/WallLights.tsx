@@ -27,7 +27,7 @@ export function LightsRow({ openRoom, onOpen }: { openRoom: string | null; onOpe
         gridTemplateColumns: `repeat(${rooms.length + 1}, minmax(0, 1fr))`,
         gridTemplateRows: 'minmax(0, 1fr)',
         gap: 10,
-        padding: 12,
+        padding: 8, // thinner frame gives the tiles room between badge and name
         minHeight: 0,
       }}
     >
@@ -122,8 +122,8 @@ export function LightsRow({ openRoom, onOpen }: { openRoom: string | null; onOpe
                 position: 'absolute',
                 left: 10,
                 top: 10,
-                width: 40,
-                height: 40,
+                width: 36,
+                height: 36,
                 borderRadius: P.btn,
                 background: on ? c.warm : c.controlInArea,
                 display: 'flex',
@@ -132,7 +132,7 @@ export function LightsRow({ openRoom, onOpen }: { openRoom: string | null; onOpe
                 transition: 'background-color 150ms ease-out',
               }}
             >
-              <HaIcon icon={r.icon} fallback={mdiLightbulbGroupOutline} size={22} color={on ? c.onSelected : c.textSoft} />
+              <HaIcon icon={r.icon} fallback={mdiLightbulbGroupOutline} size={20} color={on ? c.onSelected : c.textSoft} />
             </button>
           </div>
         );
@@ -171,8 +171,8 @@ export function LightsRow({ openRoom, onOpen }: { openRoom: string | null; onOpe
       >
         <span
           style={{
-            width: 40,
-            height: 40,
+            width: 36,
+            height: 36,
             borderRadius: P.btn,
             background: totalOn ? c.warm : c.controlInArea,
             display: 'flex',
@@ -180,7 +180,7 @@ export function LightsRow({ openRoom, onOpen }: { openRoom: string | null; onOpe
             justifyContent: 'center',
           }}
         >
-          <Icon path={mdiPower} size={20} color={totalOn ? c.onSelected : c.textSoft} />
+          <Icon path={mdiPower} size={19} color={totalOn ? c.onSelected : c.textSoft} />
         </span>
         <span>
           <span style={{ display: 'block', fontSize: 15, fontWeight: 700 }}>All lights off</span>

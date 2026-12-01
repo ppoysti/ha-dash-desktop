@@ -1,5 +1,5 @@
 /**
- * The wall's chart sheets: Outdoor (next 12 h forecast), Indoor (last 12 h per room) and Electricity
+ * The wall's chart sheets: Outdoor (last 12 h, patio probe), Indoor (last 12 h per room) and Electricity
  * (next 12 h prices). All three open over the same area — outdoor, indoor and electricity cards —
  * and share one layout (ChartSheet): title + "12 hours" + Close, three stat tiles, then a 12-bar
  * chart with a vertical scale (high / middle / low) on the left.
@@ -12,8 +12,7 @@ import { BarChart, hourLabel } from '../ui/BarChart';
 import { c, tempColour } from '../tokens';
 import { E } from '../entities';
 import { useNumber } from '../hass';
-import { useHourlyForecast, useHourlyHistory } from '../data';
-import { fmtTemp } from '../sections/Weather';
+import { useHourlyHistory } from '../data';
 import { hhmm00, PriceChart, usePriceSlots } from '../sections/Price';
 import { lbl, num, P, PBtn, PCard } from '../phone/ui';
 
@@ -33,6 +32,8 @@ export interface ChartStat {
   colour?: string;
   /** Wider column (e.g. a tile that also carries an hour). */
   wide?: boolean;
+  /** Replaces label + value with free content (two short lines, e.g. ↑ high / ↓ low). */
+  body?: ReactNode;
   /** Makes the tile a toggle (Indoor: which room the chart shows). */
   onPick?: () => void;
   picked?: boolean;
@@ -63,12 +64,16 @@ export function ChartSheet({ title, sub, stats, onClose, children }: { title: st
               aria-pressed={s.onPick ? !!s.picked : undefined}
               style={{ borderRadius: P.surface, background: s.picked ? c.controlInArea : c.area, boxShadow: s.picked ? `inset 0 0 0 2px ${c.selected}` : 'none', padding: '10px 10px', minWidth: 0, textAlign: 'left' }}
             >
-              <div className="ellipsis" style={{ fontSize: 12, color: c.label }}>
-                {s.name}
-              </div>
-              <div className="ellipsis" style={{ fontSize: 24, fontWeight: 600, lineHeight: 1.15, marginTop: 2, color: s.colour ?? c.text, ...num }}>
-                {s.value}
-              </div>
+              {s.body ?? (
+                <>
+                  <div className="ellipsis" style={{ fontSize: 12, color: c.label }}>
+                    {s.name}
+                  </div>
+                  <div className="ellipsis" style={{ fontSize: 24, fontWeight: 600, lineHeight: 1.15, marginTop: 2, color: s.colour ?? c.text, ...num }}>
+                    {s.value}
+                  </div>
+                </>
+              )}
             </Tag>
           );
         })}
@@ -91,10 +96,10 @@ function TempChart({ pts, nowAt, aria }: { pts: { t: number; v: number }[]; nowA
   return (
     <BarChart
       bars={pts.map((p, i) => ({ frac: (p.v - lo) / span, colour: tempColour(p.v), now: i === nowAt, label: hourLabel(p.t, i === nowAt, Math.abs(i - nowAt)) }))}
-      hi={`${fmtTemp(hi)}°`}
-      lo={`${fmtTemp(lo)}°`}
-      mid={hi !== lo ? `${fmtTemp(Math.round(((hi + lo) / 2) * 10) / 10)}°` : undefined}
-      labelWidth={30}
+      hi={`${d1(hi)}°`}
+      lo={`${d1(lo)}°`}
+      mid={hi !== lo ? `${d1((hi + lo) / 2)}°` : undefined}
+      labelWidth={40}
       barGap={4}
       minFrac={0.08}
       aria={aria}
@@ -102,29 +107,29 @@ function TempChart({ pts, nowAt, aria }: { pts: { t: number; v: number }[]; nowA
   );
 }
 
+/** One decimal ("23.6", "−4.2"): indoor swings are often under a degree, whole degrees would all read the same. */
+const d1 = (v: number) => (Math.round(v * 10) / 10).toFixed(1).replace('-', '−');
+
 const extremes = (pts: { t: number; v: number }[]) =>
   pts.reduce((m, p) => ({ hi: p.v > m.hi.v ? p : m.hi, lo: p.v < m.lo.v ? p : m.lo }), { hi: pts[0], lo: pts[0] });
 
-/** Outdoor: now (patio probe) plus the next 11 forecast hours. */
+/** Outdoor: the last 12 hours from the patio probe (history, like Indoor), "Now" at the right. */
 export function OutdoorSheet({ onClose }: { onClose: () => void }) {
   const now = useNumber(E.outdoorTemp);
-  const fc = useHourlyForecast(E.weather);
-  const hourStart = Math.floor(Date.now() / 3600_000) * 3600_000;
-  const later = (fc ?? []).filter((f) => Date.parse(f.datetime) > hourStart + 60_000).slice(0, 11).map((f) => ({ t: Date.parse(f.datetime), v: f.temperature }));
-  const pts = now === undefined ? later : [{ t: hourStart, v: now }, ...later];
+  const pts = useHourlyHistory(E.outdoorTemp, 12) ?? [];
   const ex = pts.length ? extremes(pts) : undefined;
   return (
     <ChartSheet
       title="Outdoor"
-      sub="Next 12 hours"
+      sub="Last 12 hours"
       onClose={onClose}
       stats={[
-        { name: 'Now', value: now === undefined ? '–' : `${fmtTemp(now)}°`, colour: now === undefined ? undefined : tempColour(now) },
-        { name: <>{up}High {ex ? hhmm00(ex.hi.t) : ''}</>, value: ex ? `${fmtTemp(ex.hi.v)}°` : '–', colour: ex && tempColour(ex.hi.v), wide: true },
-        { name: <>{down}Low {ex ? hhmm00(ex.lo.t) : ''}</>, value: ex ? `${fmtTemp(ex.lo.v)}°` : '–', colour: ex && tempColour(ex.lo.v), wide: true },
+        { name: 'Now', value: now === undefined ? '–' : `${d1(now)}°`, colour: now === undefined ? undefined : tempColour(now) },
+        { name: <>{up}High {ex ? hhmm00(ex.hi.t) : ''}</>, value: ex ? `${d1(ex.hi.v)}°` : '–', colour: ex && tempColour(ex.hi.v) },
+        { name: <>{down}Low {ex ? hhmm00(ex.lo.t) : ''}</>, value: ex ? `${d1(ex.lo.v)}°` : '–', colour: ex && tempColour(ex.lo.v) },
       ]}
     >
-      {pts.length > 1 && <TempChart pts={pts} nowAt={0} aria="Outdoor temperature, next 12 hours" />}
+      {pts.length > 1 && <TempChart pts={pts} nowAt={pts.length - 1} aria="Outdoor temperature, last 12 hours" />}
     </ChartSheet>
   );
 }
@@ -144,18 +149,26 @@ export function IndoorSheet({ onClose }: { onClose: () => void }) {
       sub={`${sel.name} · last 12 hours`}
       onClose={onClose}
       stats={[
-        ...rooms.map((r, i) => ({ name: r.name, value: r.now === undefined ? '–' : `${fmtTemp(r.now)}°`, colour: r.now === undefined ? undefined : tempColour(r.now), onPick: () => setPick(i), picked: i === pick })),
+        ...rooms.map((r, i) => ({ name: r.name, value: r.now === undefined ? '–' : `${d1(r.now)}°`, colour: r.now === undefined ? undefined : tempColour(r.now), onPick: () => setPick(i), picked: i === pick })),
         {
-          name: <>{up}High · {down}Low</>,
-          value: ex ? (
-            <>
-              {fmtTemp(ex.hi.v)}°{unit(' / ')}
-              {fmtTemp(ex.lo.v)}°
-            </>
-          ) : (
-            '–'
-          ),
+          name: '',
+          value: '',
           wide: true,
+          // Two short lines so both values fit with their decimal
+          body: (
+            <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 2, height: '100%', fontSize: 17, fontWeight: 600, lineHeight: 1.2, ...num }}>
+              {[
+                [up, 'High', ex?.hi.v],
+                [down, 'Low', ex?.lo.v],
+              ].map(([icon, word, v]) => (
+                <div key={word as string} className="ellipsis" style={{ color: typeof v === 'number' ? tempColour(v) : c.text }}>
+                  {icon}
+                  <span style={{ fontSize: 12, fontWeight: 500, color: c.label, marginRight: 6 }}>{word as string}</span>
+                  {typeof v === 'number' ? `${d1(v)}°` : '–'}
+                </div>
+              ))}
+            </div>
+          ),
         },
       ]}
     >
