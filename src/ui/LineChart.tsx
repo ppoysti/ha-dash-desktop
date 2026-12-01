@@ -21,6 +21,7 @@ export function LineChart({
   colourAt,
   nowAt,
   step = false,
+  curve = 'smooth',
   labelWidth = 40,
   aria,
 }: {
@@ -32,8 +33,14 @@ export function LineChart({
   /** Colour for a value (temperature / price colour). */
   colourAt: (v: number) => string;
   nowAt: number;
-  /** Hourly steps (prices) instead of a smooth curve. */
+  /** Hourly steps (prices) instead of a curve. */
   step?: boolean;
+  /**
+   * Curve shape: 'sharp' = straight lines between the hours (classic, small dots on each hour);
+   * 'smooth' = each hour eased in and out (flat at every point); 'smoother' = a monotone spline
+   * (Fritsch–Carlson) — flows through the points without wobbling or overshooting.
+   */
+  curve?: 'sharp' | 'smooth' | 'smoother';
   labelWidth?: number;
   aria: string;
 }) {
@@ -50,8 +57,35 @@ export function LineChart({
       const x1 = ((i + 1) / n) * 100;
       d += `${i ? 'L' : 'M'}${x0},${y(p.v)} L${x1},${y(p.v)} `;
     });
+  } else if (curve === 'sharp') {
+    pts.forEach((p, i) => (d += `${i ? ' L' : 'M'}${x(i)},${y(p.v)}`));
+  } else if (curve === 'smoother') {
+    // Monotone cubic (Fritsch–Carlson): slopes from both neighbours, limited so it never overshoots
+    const X = pts.map((_, i) => x(i));
+    const Y = pts.map((p) => y(p.v));
+    const m = X.slice(0, -1).map((_, i) => (Y[i + 1] - Y[i]) / (X[i + 1] - X[i]));
+    const t = Y.map((_, i) => (i === 0 ? m[0] : i === n - 1 ? m[n - 2] : m[i - 1] * m[i] <= 0 ? 0 : (m[i - 1] + m[i]) / 2));
+    for (let i = 0; i < n - 1; i++) {
+      if (m[i] === 0) {
+        t[i] = t[i + 1] = 0;
+        continue;
+      }
+      const a = t[i] / m[i];
+      const b = t[i + 1] / m[i];
+      const h = a * a + b * b;
+      if (h > 9) {
+        const k = 3 / Math.sqrt(h);
+        t[i] = k * a * m[i];
+        t[i + 1] = k * b * m[i];
+      }
+    }
+    d = `M${X[0]},${Y[0]}`;
+    for (let i = 0; i < n - 1; i++) {
+      const dx = (X[i + 1] - X[i]) / 3;
+      d += ` C${X[i] + dx},${Y[i] + t[i] * dx} ${X[i + 1] - dx},${Y[i + 1] - t[i + 1] * dx} ${X[i + 1]},${Y[i + 1]}`;
+    }
   } else {
-    // Monotone-ish cubic: control points a third of the way, flattened at turns
+    // Each hour eased in and out: control points a third of the way, flat at every point
     pts.forEach((p, i) => {
       if (!i) return void (d = `M${x(0)},${y(p.v)}`);
       const a = pts[i - 1];
@@ -96,10 +130,17 @@ export function LineChart({
               <line key={i} x1="0" x2="100" y1={g} y2={g} stroke={c.hairline} strokeWidth={1} vectorEffect="non-scaling-stroke" />
             ))}
             <path d={area} fill={`url(#f${id})`} />
-            <path d={d} fill="none" stroke={`url(#l${id})`} strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+            <path d={d} fill="none" stroke={`url(#l${id})`} strokeWidth={curve === 'sharp' && !step ? 2.5 : 3} strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
             {/* Now: a faint vertical marker */}
             <line x1={nowX} x2={nowX} y1={y(now.v)} y2={100} stroke={alpha(colourAt(now.v), 40)} strokeWidth={1.5} strokeDasharray="3 3" vectorEffect="non-scaling-stroke" />
           </svg>
+          {curve === 'sharp' &&
+            !step &&
+            pts.map((p, i) =>
+              i === nowAt ? null : (
+                <span key={i} style={{ position: 'absolute', left: `${x(i)}%`, top: `${y(p.v)}%`, width: 6, height: 6, borderRadius: '50%', background: colourAt(p.v), boxShadow: `0 0 0 2px ${c.card}`, transform: 'translate(-50%, -50%)' }} />
+              ),
+            )}
           <span
             style={{
               position: 'absolute',

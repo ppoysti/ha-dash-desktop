@@ -101,6 +101,8 @@ function TempChart({ pts, nowAt, aria }: { pts: { t: number; v: number }[]; nowA
       scale={hi !== lo ? [`${d1(hi)}°`, `${d1((hi + lo) / 2)}°`, `${d1(lo)}°`] : [`${d1(hi)}°`]}
       colourAt={tempColour}
       nowAt={nowAt}
+      // MOCKUP: ?curve=sharp|smooth|smoother picks the shape while we compare (decide, then fix it here)
+      curve={(new URLSearchParams(location.search).get('curve') as 'sharp' | 'smooth' | 'smoother' | null) ?? 'smooth'}
       aria={aria}
     />
   );
