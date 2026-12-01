@@ -3,7 +3,8 @@
  * usePriceSlots() gives the current hour and the next 12 h for the wall tile, the price sheet's
  * chart (PriceChart) and the phone header (usePriceNow).
  */
-import { BarChart, hourLabel } from '../ui/BarChart';
+import { hourLabel } from '../ui/BarChart';
+import { LineChart } from '../ui/LineChart';
 import { c } from '../tokens';
 import { useConfig } from '../config';
 import { toCents, useHourlyPrices } from '../data';
@@ -43,20 +44,19 @@ export const hhmm00 = (t: number) => `${String(new Date(t).getHours()).padStart(
 /** The price chart: next 12 h as bars (Price card, and the wall's electricity sheet). */
 export function PriceChart() {
   const { slots, hi, lo, priceColour } = usePriceSlots();
+  // Hours without a price yet (tomorrow before ~14:00 CET) are left off the end
+  const known = slots.filter((s) => s.cents !== undefined);
+  if (known.length < 2) return null;
   return (
-    <BarChart
-      bars={slots.map((s, i) => ({
-        frac: s.cents === undefined ? -1 /* -1 = no price yet: empty slot */ : (s.cents - lo) / Math.max(hi - lo, 1),
-        colour: s.cents === undefined ? 'transparent' : priceColour(s.cents),
-        now: i === 0,
-        label: hourLabel(s.t, i === 0, i),
-      }))}
-      hi={`${hi} c`}
-      lo={`${lo} c`}
-      mid={hi - lo >= 2 ? `${Math.round((hi + lo) / 2)} c` : undefined}
+    <LineChart
+      step
+      pts={known.map((s, i) => ({ v: s.cents!, label: hourLabel(s.t, i === 0, i) }))}
+      lo={lo}
+      hi={hi}
+      scale={hi - lo >= 2 ? [`${hi} c`, `${Math.round((hi + lo) / 2)} c`, `${lo} c`] : [`${hi} c`, `${lo} c`]}
+      colourAt={priceColour}
+      nowAt={0}
       labelWidth={30}
-      barGap={4}
-      minFrac={0.08}
       aria={`Electricity price, next 12 hours, ${lo} to ${hi} cents per kWh`}
     />
   );

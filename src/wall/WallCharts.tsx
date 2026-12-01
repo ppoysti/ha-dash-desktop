@@ -8,7 +8,8 @@
 import { useState, type ReactNode } from 'react';
 import { mdiArrowDown, mdiArrowUp, mdiChevronRight } from '@mdi/js';
 import { Icon } from '../ui';
-import { BarChart, hourLabel } from '../ui/BarChart';
+import { hourLabel } from '../ui/BarChart';
+import { LineChart } from '../ui/LineChart';
 import { c, tempColour } from '../tokens';
 import { E } from '../entities';
 import { useNumber } from '../hass';
@@ -87,21 +88,19 @@ const unit = (u: string) => <span style={{ fontSize: 13, color: c.label, fontWei
 const up = <Icon path={mdiArrowUp} size={12} color={c.label} style={{ marginRight: 2, verticalAlign: -1 }} />;
 const down = <Icon path={mdiArrowDown} size={12} color={c.label} style={{ marginRight: 2, verticalAlign: -1 }} />;
 
-/** Temperatures as bars: low → high, coloured by temperature, scale on the left. `nowAt` = index of the current hour. */
+/** Temperatures as a smooth line, coloured by temperature, scale on the left. `nowAt` = index of the current hour. */
 function TempChart({ pts, nowAt, aria }: { pts: { t: number; v: number }[]; nowAt: number; aria: string }) {
   const vs = pts.map((p) => p.v);
   const hi = Math.max(...vs);
   const lo = Math.min(...vs);
-  const span = Math.max(hi - lo, 0.1); // small indoor swings still use the full height
   return (
-    <BarChart
-      bars={pts.map((p, i) => ({ frac: (p.v - lo) / span, colour: tempColour(p.v), now: i === nowAt, label: hourLabel(p.t, i === nowAt, Math.abs(i - nowAt)) }))}
-      hi={`${d1(hi)}°`}
-      lo={`${d1(lo)}°`}
-      mid={hi !== lo ? `${d1((hi + lo) / 2)}°` : undefined}
-      labelWidth={40}
-      barGap={4}
-      minFrac={0.08}
+    <LineChart
+      pts={pts.map((p, i) => ({ v: p.v, label: hourLabel(p.t, i === nowAt, Math.abs(i - nowAt)) }))}
+      lo={lo}
+      hi={hi}
+      scale={hi !== lo ? [`${d1(hi)}°`, `${d1((hi + lo) / 2)}°`, `${d1(lo)}°`] : [`${d1(hi)}°`]}
+      colourAt={tempColour}
+      nowAt={nowAt}
       aria={aria}
     />
   );
