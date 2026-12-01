@@ -92,7 +92,7 @@ function TempChart({ pts, nowAt, aria }: { pts: { t: number; v: number }[]; nowA
   const vs = pts.map((p) => p.v);
   const hi = Math.max(...vs);
   const lo = Math.min(...vs);
-  const span = Math.max(hi - lo, 1);
+  const span = Math.max(hi - lo, 0.1); // small indoor swings still use the full height
   return (
     <BarChart
       bars={pts.map((p, i) => ({ frac: (p.v - lo) / span, colour: tempColour(p.v), now: i === nowAt, label: hourLabel(p.t, i === nowAt, Math.abs(i - nowAt)) }))}
