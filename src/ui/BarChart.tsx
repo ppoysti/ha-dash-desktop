@@ -1,4 +1,4 @@
-/** The bar chart used by the wall's electricity price sheet. */
+/** The earlier bar chart (replaced by LineChart in v0.4.7, kept for reference) and hourLabel(), still used by the charts. */
 import { alpha, c } from '../tokens';
 
 export interface Bar {

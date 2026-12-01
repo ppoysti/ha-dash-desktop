@@ -41,7 +41,7 @@ export function usePriceSlots() {
 
 export const hhmm00 = (t: number) => `${String(new Date(t).getHours()).padStart(2, '0')}:00`;
 
-/** The price chart: next 12 h as bars (Price card, and the wall's electricity sheet). */
+/** The price chart: next 12 h as an hourly stepped line (the wall's electricity sheet). */
 export function PriceChart() {
   const { slots, hi, lo, priceColour } = usePriceSlots();
   // Hours without a price yet (tomorrow before ~14:00 CET) are left off the end

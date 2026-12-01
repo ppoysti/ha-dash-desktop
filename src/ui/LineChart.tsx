@@ -1,5 +1,5 @@
 /**
- * Line chart (mockup alternative to BarChart): a smooth curve (temperatures) or hourly steps
+ * Line chart for the wall's chart sheets: a smooth curve (temperatures) or hourly steps
  * (prices), coloured along its height by value, a soft fill underneath, faint guide lines at the
  * scale values, the current point marked with a dot. Same frame as BarChart: scale on the left,
  * hour labels below. The SVG stretches to the box (non-scaling strokes); dots are HTML so they
@@ -21,7 +21,7 @@ export function LineChart({
   colourAt,
   nowAt,
   step = false,
-  curve = 'smooth',
+  curve = 'smoother',
   labelWidth = 40,
   aria,
 }: {

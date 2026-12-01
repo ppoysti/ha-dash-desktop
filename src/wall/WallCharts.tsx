@@ -1,8 +1,8 @@
 /**
  * The wall's chart sheets: Outdoor (last 12 h, patio probe), Indoor (last 12 h per room) and Electricity
  * (next 12 h prices). All three open over the same area — outdoor, indoor and electricity cards —
- * and share one layout (ChartSheet): title + "12 hours" + Close, three stat tiles, then a 12-bar
- * chart with a vertical scale (high / middle / low) on the left.
+ * and share one layout (ChartSheet): title + "12 hours" + Close, three stat tiles, then a line
+ * chart (LineChart: temperatures a smooth curve, prices hourly steps) with a vertical scale on the left.
  * The cards show they open a chart the same way: a small › after their label (OpenLabel).
  */
 import { useState, type ReactNode } from 'react';
@@ -88,7 +88,7 @@ const unit = (u: string) => <span style={{ fontSize: 13, color: c.label, fontWei
 const up = <Icon path={mdiArrowUp} size={12} color={c.label} style={{ marginRight: 2, verticalAlign: -1 }} />;
 const down = <Icon path={mdiArrowDown} size={12} color={c.label} style={{ marginRight: 2, verticalAlign: -1 }} />;
 
-/** Temperatures as a smooth line, coloured by temperature, scale on the left. `nowAt` = index of the current hour. */
+/** Temperatures as a smooth line (monotone spline), coloured by temperature, scale on the left. `nowAt` = index of the current hour. */
 function TempChart({ pts, nowAt, aria }: { pts: { t: number; v: number }[]; nowAt: number; aria: string }) {
   const vs = pts.map((p) => p.v);
   const hi = Math.max(...vs);
@@ -101,8 +101,7 @@ function TempChart({ pts, nowAt, aria }: { pts: { t: number; v: number }[]; nowA
       scale={hi !== lo ? [`${d1(hi)}°`, `${d1((hi + lo) / 2)}°`, `${d1(lo)}°`] : [`${d1(hi)}°`]}
       colourAt={tempColour}
       nowAt={nowAt}
-      // MOCKUP: ?curve=sharp|smooth|smoother picks the shape while we compare (decide, then fix it here)
-      curve={(new URLSearchParams(location.search).get('curve') as 'sharp' | 'smooth' | 'smoother' | null) ?? 'smooth'}
+      curve="smoother" // chosen 1 Dec from the canvas comparison (sharp / smooth / smoother)
       aria={aria}
     />
   );
