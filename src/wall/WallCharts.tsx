@@ -91,14 +91,17 @@ const down = <Icon path={mdiArrowDown} size={12} color={c.label} style={{ margin
 /** Temperatures as a smooth line (monotone spline), coloured by temperature, scale on the left. `nowAt` = index of the current hour. */
 function TempChart({ pts, nowAt, aria }: { pts: { t: number; v: number }[]; nowAt: number; aria: string }) {
   const vs = pts.map((p) => p.v);
-  const hi = Math.max(...vs);
-  const lo = Math.min(...vs);
+  // Cover at least 1 °C, centred on the data: a sensor stepping between 23.6 and 23.7 would otherwise
+  // fill the whole height (a square wave) and the three scale labels would read the same.
+  const mid = (Math.max(...vs) + Math.min(...vs)) / 2;
+  const hi = Math.max(Math.max(...vs), mid + 0.5);
+  const lo = Math.min(Math.min(...vs), mid - 0.5);
   return (
     <LineChart
       pts={pts.map((p, i) => ({ v: p.v, label: hourLabel(p.t, i === nowAt, Math.abs(i - nowAt)) }))}
       lo={lo}
       hi={hi}
-      scale={hi !== lo ? [`${d1(hi)}°`, `${d1((hi + lo) / 2)}°`, `${d1(lo)}°`] : [`${d1(hi)}°`]}
+      scale={[`${d1(hi)}°`, `${d1((hi + lo) / 2)}°`, `${d1(lo)}°`]}
       colourAt={tempColour}
       nowAt={nowAt}
       curve="smoother" // chosen 1 Dec from the canvas comparison (sharp / smooth / smoother)
@@ -125,8 +128,8 @@ export function OutdoorSheet({ onClose }: { onClose: () => void }) {
       onClose={onClose}
       stats={[
         { name: 'Now', value: now === undefined ? '–' : `${d1(now)}°`, colour: now === undefined ? undefined : tempColour(now) },
-        { name: <>{up}High {ex ? hhmm00(ex.hi.t) : ''}</>, value: ex ? `${d1(ex.hi.v)}°` : '–', colour: ex && tempColour(ex.hi.v) },
-        { name: <>{down}Low {ex ? hhmm00(ex.lo.t) : ''}</>, value: ex ? `${d1(ex.lo.v)}°` : '–', colour: ex && tempColour(ex.lo.v) },
+        { name: <>{up}{ex ? hhmm00(ex.hi.t) : 'High'}</>, value: ex ? `${d1(ex.hi.v)}°` : '–', colour: ex && tempColour(ex.hi.v) },
+        { name: <>{down}{ex ? hhmm00(ex.lo.t) : 'Low'}</>, value: ex ? `${d1(ex.lo.v)}°` : '–', colour: ex && tempColour(ex.lo.v) },
       ]}
     >
       {pts.length > 1 && <TempChart pts={pts} nowAt={pts.length - 1} aria="Outdoor temperature, last 12 hours" />}
@@ -153,17 +156,16 @@ export function IndoorSheet({ onClose }: { onClose: () => void }) {
         {
           name: '',
           value: '',
-          wide: true,
           // Two short lines so both values fit with their decimal
           body: (
             <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 2, height: '100%', fontSize: 17, fontWeight: 600, lineHeight: 1.2, ...num }}>
               {[
                 [up, 'High', ex?.hi.v],
                 [down, 'Low', ex?.lo.v],
+                // arrows only (no words) so the values fit in an equal-width tile
               ].map(([icon, word, v]) => (
                 <div key={word as string} className="ellipsis" style={{ color: typeof v === 'number' ? tempColour(v) : c.text }}>
-                  {icon}
-                  <span style={{ fontSize: 12, fontWeight: 500, color: c.label, marginRight: 6 }}>{word as string}</span>
+                  <span aria-label={word as string}>{icon}</span>
                   {typeof v === 'number' ? `${d1(v)}°` : '–'}
                 </div>
               ))}
@@ -189,7 +191,7 @@ export function PriceSheet({ onClose }: { onClose: () => void }) {
       stats={[
         { name: 'Now', value: v(now), colour: now === undefined ? undefined : priceColour(now) },
         { name: 'Next hour', value: v(next), colour: next === undefined ? undefined : priceColour(next) },
-        { name: <>{down}Lowest {lowest ? hhmm00(lowest.t) : ''}</>, value: v(lowest?.cents), colour: lowest && priceColour(lowest.cents), wide: true },
+        { name: <>{down}{lowest ? hhmm00(lowest.t) : 'Lowest'}</>, value: v(lowest?.cents), colour: lowest && priceColour(lowest.cents), wide: true },
       ]}
     >
       <PriceChart />
