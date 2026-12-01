@@ -188,7 +188,8 @@ export function AcCard({ onMore }: { onMore: () => void }) {
       temperature: Math.min(a.max_temp ?? 30, Math.max(a.min_temp ?? 16, target + d * step)),
     });
   };
-  const offDim: React.CSSProperties = { opacity: on ? 1 : 0.45, transition: 'opacity 150ms ease-out' };
+  // will-change keeps these on a stable layer, so switching the AC on/off doesn't make WebKit re-layer (and flash) other parts
+  const offDim: React.CSSProperties = { opacity: on ? 1 : 0.45, transition: 'opacity 150ms ease-out', willChange: 'opacity' };
   return (
     <PCard
       style={{

@@ -29,6 +29,11 @@ export function LightsRow({ openRoom, onOpen }: { openRoom: string | null; onOpe
         gap: 10,
         padding: 8, // thinner frame gives the tiles room between badge and name
         minHeight: 0,
+        // Own compositing layer: on iPad Safari, buttons elsewhere fading on press (AC controls) made
+        // this row flash as WebKit re-layered the page. Isolated, its tiles are painted on their own.
+        isolation: 'isolate',
+        transform: 'translateZ(0)',
+        contain: 'paint',
       }}
     >
       {rooms.map((r) => {
