@@ -23,6 +23,7 @@ export function LineChart({
   step = false,
   curve = 'smoother',
   labelWidth = 40,
+  bars,
   aria,
 }: {
   pts: LinePoint[];
@@ -42,6 +43,11 @@ export function LineChart({
    */
   curve?: 'sharp' | 'smooth' | 'smoother';
   labelWidth?: number;
+  /**
+   * Optional second series drawn as muted bars behind the line (indoor humidity), with its own
+   * scale on the right. With bars, the line drops its fill so the temperature stays the focus.
+   */
+  bars?: { values: number[]; lo: number; hi: number; scale: string[]; colour: string };
   aria: string;
 }) {
   const id = useId().replace(/:/g, '');
@@ -114,6 +120,15 @@ export function LineChart({
       </div>
       <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
         <div style={{ flex: 1, minHeight: 0, position: 'relative' }}>
+          {bars && (
+            // Muted bars behind the line, one per hour, on the same padded height scale
+            <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'flex-end', gap: 4 }}>
+              {bars.values.map((v, i) => {
+                const f = pad + ((v - bars.lo) / Math.max(bars.hi - bars.lo, 1e-6)) * (1 - 2 * pad);
+                return <span key={i} style={{ flex: 1, height: `${Math.max(2, f * 100)}%`, borderRadius: '4px 4px 2px 2px', background: bars.colour }} />;
+              })}
+            </div>
+          )}
           <svg viewBox="0 0 100 100" preserveAspectRatio="none" width="100%" height="100%" style={{ position: 'absolute', inset: 0, overflow: 'visible' }}>
             <defs>
               <linearGradient id={`l${id}`} x1="0" y1={y(hi)} x2="0" y2={y(lo)} gradientUnits="userSpaceOnUse">
@@ -129,7 +144,7 @@ export function LineChart({
             {guides.map((g, i) => (
               <line key={i} x1="0" x2="100" y1={g} y2={g} stroke={c.hairline} strokeWidth={1} vectorEffect="non-scaling-stroke" />
             ))}
-            <path d={area} fill={`url(#f${id})`} />
+            {!bars && <path d={area} fill={`url(#f${id})`} />}
             <path d={d} fill="none" stroke={`url(#l${id})`} strokeWidth={curve === 'sharp' && !step ? 2.5 : 3} strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
             {/* Now: a faint vertical marker */}
             <line x1={nowX} x2={nowX} y1={y(now.v)} y2={100} stroke={alpha(colourAt(now.v), 40)} strokeWidth={1.5} strokeDasharray="3 3" vectorEffect="non-scaling-stroke" />
@@ -163,6 +178,16 @@ export function LineChart({
           ))}
         </div>
       </div>
+      {bars && (
+        // The bars' own scale on the right (e.g. humidity %), same guide heights
+        <div style={{ width: 34, flex: 'none', position: 'relative', marginBottom: 20, fontSize: 12, color: c.label, textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>
+          {bars.scale.map((t, i) => (
+            <span key={i} style={{ position: 'absolute', right: 0, top: `${bars.scale.length === 1 ? 50 : pad * 100 + (i / (bars.scale.length - 1)) * (100 - 2 * pad * 100)}%`, transform: 'translateY(-50%)', whiteSpace: 'nowrap' }}>
+              {t}
+            </span>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

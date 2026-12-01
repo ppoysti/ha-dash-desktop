@@ -16,7 +16,7 @@ import { Maintenance } from './sections/Maintenance';
 import { Ac } from './phone/PhoneClimate';
 import { PhoneVacuum } from './phone/PhoneVacuum';
 import { PBtn, PCard } from './phone/ui';
-import { Electricity, Hero, Indoor, Outdoor } from './wall/WallLeft';
+import { ClimateCard, ElectricityRow, Hero } from './wall/WallLeft';
 import { IndoorSheet, OutdoorSheet, PriceSheet } from './wall/WallCharts';
 import { AcCard, CarCard, CarSummary } from './wall/WallRight';
 import { LightsRow, RoomPanel } from './wall/WallLights';
@@ -155,26 +155,16 @@ export function App() {
       {/* Left: clock on the weather picture, outdoor, indoor + electricity */}
       <div style={column}>
         <Hero offlineSince={offlineSince} onStatus={() => setLeft(left === 'maint' ? null : 'maint')} />
-        {/* Can shrink (and clips) if the card is ever shorter than planned, instead of spilling under the lights row */}
-        <div style={{ ...column, flex: '1 0.01 auto', overflow: 'hidden', ...dim }}>
-          <Outdoor onOpen={() => setLeft('outdoor')} />
-          <div
-            style={{
-              flex: 1,
-              minHeight: 0,
-              display: 'grid',
-              gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
-              gap: GAP,
-            }}
-          >
-            <Indoor onOpen={() => setLeft('indoor')} />
-            <Electricity onOpen={() => setLeft('price')} />
-          </div>
-          {/* Chart sheets: all three open over the same area (outdoor, indoor, electricity) */}
-          {left === 'price' && <PriceSheet onClose={() => setLeft(null)} />}
-          {left === 'outdoor' && <OutdoorSheet onClose={() => setLeft(null)} />}
-          {left === 'indoor' && <IndoorSheet onClose={() => setLeft(null)} />}
+        {/* MOCKUP (layout-mock): one card for outdoor + indoor, electricity as a strip below.
+            Can shrink (and clips) if the card is ever shorter than planned. */}
+        <div style={{ ...column, flex: '1 0.01 auto', overflow: 'hidden', justifyContent: 'space-between', ...dim }}>
+          <ClimateCard onOutdoor={() => setLeft('outdoor')} onIndoor={() => setLeft('indoor')} />
+          <ElectricityRow onOpen={() => setLeft('price')} />
         </div>
+        {/* Chart sheets cover the whole left column (clock too), so the charts get the full height */}
+        {left === 'price' && <PriceSheet onClose={() => setLeft(null)} />}
+        {left === 'outdoor' && <OutdoorSheet onClose={() => setLeft(null)} />}
+        {left === 'indoor' && <IndoorSheet onClose={() => setLeft(null)} />}
         {left === 'maint' && (
           <Sheet title="System status" onClose={() => setLeft(null)}>
             <Maintenance />

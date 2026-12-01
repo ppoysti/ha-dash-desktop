@@ -3,6 +3,7 @@
  * picture, the outdoor card, and the Indoor and Electricity tiles. The electricity chart and the
  * system status open as sheets over the column (see Wall.tsx).
  */
+import type { ReactNode } from 'react';
 import { mdiArrowDown, mdiArrowRight, mdiArrowUp, mdiClockOutline, mdiLightningBolt, mdiWrenchOutline, mdiThermometer, mdiWaterOutline } from '@mdi/js';
 import { Dot, Icon } from '../ui';
 import { alpha, c, tempColour } from '../tokens';
@@ -149,7 +150,7 @@ export function Hero({ offlineSince, onStatus }: { offlineSince?: number; onStat
 }
 
 /** Outdoor: temperature, condition, feels like / wind / tomorrow, and the next 5 hours. */
-export function Outdoor({ onOpen }: { onOpen?: () => void }) {
+export function Outdoor({ onOpen, extra }: { onOpen?: () => void; extra?: ReactNode }) {
   const outdoor = useNumber(E.outdoorTemp);
   const w = useEntity(E.weather);
   const forecast = useHourlyForecast(E.weather);
@@ -276,6 +277,7 @@ export function Outdoor({ onOpen }: { onOpen?: () => void }) {
           );
         })}
       </div>
+      {extra}
     </PCard>
   );
 }
@@ -386,3 +388,57 @@ export function Electricity({ onOpen }: { onOpen: () => void }) {
   );
 }
 
+
+/**
+ * MOCKUP (layout-mock): Outdoor and Indoor in one card. The indoor half is its own tap target
+ * (opens the Indoor sheet); the rest of the card opens Outdoor.
+ */
+export function ClimateCard({ onOutdoor, onIndoor }: { onOutdoor: () => void; onIndoor: () => void }) {
+  const indoor = (
+    <div
+      onClick={(e) => {
+        e.stopPropagation();
+        onIndoor();
+      }}
+      style={{ borderTop: `1px solid ${c.hairline}`, paddingTop: 12, display: 'flex', flexDirection: 'column', gap: 6, cursor: 'pointer' }}
+    >
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        <OpenLabel>Indoor</OpenLabel>
+        <Icon path={mdiThermometer} size={18} color={c.tempWarm} />
+      </div>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 16 }}>
+        {E.rooms.map((r) => (
+          <IndoorRoom key={r.key} name={r.name} temp={r.temp} humidity={r.humidity} />
+        ))}
+      </div>
+    </div>
+  );
+  return <Outdoor onOpen={onOutdoor} extra={indoor} />;
+}
+
+/** MOCKUP (layout-mock): electricity as one horizontal strip — Now, next hour, lowest. */
+export function ElectricityRow({ onOpen }: { onOpen: () => void }) {
+  const { now, next, lowest, priceColour } = usePriceSlots();
+  const cell = (label: ReactNode, v: number | undefined) => (
+    <div style={{ minWidth: 0 }}>
+      <div className="ellipsis" style={{ fontSize: 12, color: c.label }}>
+        {label}
+      </div>
+      <div style={{ whiteSpace: 'nowrap' }}>
+        <span style={{ fontSize: 26, fontWeight: 600, lineHeight: 1.1, color: v === undefined ? c.text : priceColour(v), ...num }}>{v ?? '–'}</span>
+        <span style={{ fontSize: 13, color: c.label, marginLeft: 3 }}>c</span>
+      </div>
+    </div>
+  );
+  return (
+    <PCard onClick={onOpen} style={{ flex: 'none', cursor: 'pointer', display: 'grid', gridTemplateColumns: 'auto repeat(3, minmax(0, 1fr))', alignItems: 'end', columnGap: 14, padding: '12px 16px' }}>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 4, alignSelf: 'stretch', justifyContent: 'space-between' }}>
+        <OpenLabel>Electricity</OpenLabel>
+        <Icon path={mdiLightningBolt} size={20} color={now === undefined ? c.icon : priceColour(now)} />
+      </div>
+      {cell('Now', now)}
+      {cell(<><Icon path={mdiArrowRight} size={12} color={c.label} style={{ verticalAlign: -1, marginRight: 2 }} />Next</>, next)}
+      {cell(<><Icon path={mdiArrowDown} size={12} color={c.label} style={{ verticalAlign: -1, marginRight: 2 }} />{lowest ? hhmm00(lowest.t) : 'Lowest'}</>, lowest?.cents)}
+    </PCard>
+  );
+}

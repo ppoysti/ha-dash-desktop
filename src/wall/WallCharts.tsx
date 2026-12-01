@@ -6,11 +6,11 @@
  * The cards show they open a chart the same way: a small › after their label (OpenLabel).
  */
 import { useState, type ReactNode } from 'react';
-import { mdiArrowDown, mdiArrowUp, mdiChevronRight } from '@mdi/js';
+import { mdiArrowDown, mdiArrowUp, mdiChevronRight, mdiWaterOutline } from '@mdi/js';
 import { Icon } from '../ui';
 import { hourLabel } from '../ui/BarChart';
 import { LineChart } from '../ui/LineChart';
-import { c, tempColour } from '../tokens';
+import { alpha, c, tempColour } from '../tokens';
 import { E } from '../entities';
 import { useNumber } from '../hass';
 import { useHourlyHistory } from '../data';
@@ -89,7 +89,7 @@ const up = <Icon path={mdiArrowUp} size={12} color={c.label} style={{ marginRigh
 const down = <Icon path={mdiArrowDown} size={12} color={c.label} style={{ marginRight: 2, verticalAlign: -1 }} />;
 
 /** Temperatures as a smooth line (monotone spline), coloured by temperature, scale on the left. `nowAt` = index of the current hour. */
-function TempChart({ pts, nowAt, aria }: { pts: { t: number; v: number }[]; nowAt: number; aria: string }) {
+function TempChart({ pts, nowAt, aria, humidity }: { pts: { t: number; v: number }[]; nowAt: number; aria: string; humidity?: number[] }) {
   const vs = pts.map((p) => p.v);
   // Cover at least 1 °C, centred on the data: a sensor stepping between 23.6 and 23.7 would otherwise
   // fill the whole height (a square wave) and the three scale labels would read the same.
@@ -105,6 +105,7 @@ function TempChart({ pts, nowAt, aria }: { pts: { t: number; v: number }[]; nowA
       colourAt={tempColour}
       nowAt={nowAt}
       curve="smoother" // chosen 1 Dec from the canvas comparison (sharp / smooth / smoother)
+      bars={humidity && humBars(humidity)}
       aria={aria}
     />
   );
@@ -112,6 +113,30 @@ function TempChart({ pts, nowAt, aria }: { pts: { t: number; v: number }[]; nowA
 
 /** One decimal ("23.6", "−4.2"): indoor swings are often under a degree, whole degrees would all read the same. */
 const d1 = (v: number) => (Math.round(v * 10) / 10).toFixed(1).replace('-', '−');
+
+/** Humidity as muted bars (scale on the right, at least a 10 % span so small swings stay small). */
+const humBars = (vs: number[]) => {
+  const m = (Math.max(...vs) + Math.min(...vs)) / 2;
+  const hi = Math.max(Math.max(...vs), m + 5);
+  const lo = Math.min(Math.min(...vs), m - 5);
+  return { values: vs, lo, hi, scale: [`${Math.round(hi)}%`, `${Math.round((hi + lo) / 2)}%`, `${Math.round(lo)}%`], colour: alpha(c.lightBlue, 16) };
+};
+
+/** "— Temperature   ▮ Humidity" under the tiles, so the two scales read without guessing. */
+function Legend() {
+  return (
+    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, color: c.label, marginTop: -2 }}>
+      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+        <span style={{ width: 16, height: 3, borderRadius: 2, background: c.tempWarm }} />
+        Temperature °C
+      </span>
+      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+        Humidity %
+        <span style={{ width: 8, height: 12, borderRadius: 2, background: alpha(c.lightBlue, 30) }} />
+      </span>
+    </div>
+  );
+}
 
 const extremes = (pts: { t: number; v: number }[]) =>
   pts.reduce((m, p) => ({ hi: p.v > m.hi.v ? p : m.hi, lo: p.v < m.lo.v ? p : m.lo }), { hi: pts[0], lo: pts[0] });
@@ -142,7 +167,7 @@ export function IndoorSheet({ onClose }: { onClose: () => void }) {
   const [pick, setPick] = useState(0);
   // E.rooms is a fixed list, so calling the hooks in a loop keeps their order stable
   // eslint-disable-next-line react-hooks/rules-of-hooks
-  const rooms = E.rooms.map((r) => ({ ...r, now: useNumber(r.temp), hist: useHourlyHistory(r.temp, 12) }));
+  const rooms = E.rooms.map((r) => ({ ...r, now: useNumber(r.temp), hum: useNumber(r.humidity), hist: useHourlyHistory(r.temp, 12), humHist: useHourlyHistory(r.humidity, 12) }));
   const sel = rooms[pick];
   const pts = sel.hist ?? [];
   const ex = pts.length ? extremes(pts) : undefined;
@@ -152,7 +177,24 @@ export function IndoorSheet({ onClose }: { onClose: () => void }) {
       sub={`${sel.name} · last 12 hours`}
       onClose={onClose}
       stats={[
-        ...rooms.map((r, i) => ({ name: r.name, value: r.now === undefined ? '–' : `${d1(r.now)}°`, colour: r.now === undefined ? undefined : tempColour(r.now), onPick: () => setPick(i), picked: i === pick })),
+        ...rooms.map((r, i) => ({
+          name: r.name,
+          value: (
+            <>
+              {r.now === undefined ? '–' : `${d1(r.now)}°`}
+              {r.hum !== undefined && (
+                // humidity on its own small line, so the temperature keeps the tile's full width
+                <div style={{ display: 'flex', alignItems: 'center', gap: 3, fontSize: 13, fontWeight: 500, color: c.label, letterSpacing: 0, marginTop: 2 }}>
+                  <Icon path={mdiWaterOutline} size={13} color={c.forecastIcon} />
+                  {Math.round(r.hum)}%
+                </div>
+              )}
+            </>
+          ),
+          colour: r.now === undefined ? undefined : tempColour(r.now),
+          onPick: () => setPick(i),
+          picked: i === pick,
+        })),
         {
           name: '',
           value: '',
@@ -174,7 +216,16 @@ export function IndoorSheet({ onClose }: { onClose: () => void }) {
         },
       ]}
     >
-      {pts.length > 1 && <TempChart pts={pts} nowAt={pts.length - 1} aria={`${sel.name} temperature, last 12 hours`} />}
+      <Legend />
+      {pts.length > 1 && (
+        <TempChart
+          pts={pts}
+          nowAt={pts.length - 1}
+          // humidity per hour, matched to the temperature hours
+          humidity={sel.humHist && pts.map((p) => sel.humHist!.find((h) => h.t === p.t)?.v ?? NaN).every(Number.isFinite) ? pts.map((p) => sel.humHist!.find((h) => h.t === p.t)!.v) : undefined}
+          aria={`${sel.name} temperature and humidity, last 12 hours`}
+        />
+      )}
     </ChartSheet>
   );
 }
