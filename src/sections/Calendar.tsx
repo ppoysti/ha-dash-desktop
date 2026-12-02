@@ -135,8 +135,8 @@ const hhmm = (t: number) => {
   return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 };
 
-/** People along the calendar header: avatar ring in the person's colour, name and Home / Away. */
-function People() {
+/** People along the calendar header: avatar ring in the person's colour, name and Home / Away. Tapping one opens Find My (wall). */
+function People({ onPerson }: { onPerson?: (entity: string) => void }) {
   const { people } = useConfig();
   const hass = useHass();
   return (
@@ -144,7 +144,11 @@ function People() {
       {people.map((p) => {
         const home = hass.states[p.entity]?.state === 'home';
         return (
-          <div key={p.entity} style={{ display: 'flex', alignItems: 'center', gap: 8, opacity: home ? 1 : 0.6, minWidth: 0 }}>
+          <div
+            key={p.entity}
+            onClick={onPerson && p.find_my?.length ? () => onPerson(p.entity) : undefined}
+            style={{ display: 'flex', alignItems: 'center', gap: 8, opacity: home ? 1 : 0.6, minWidth: 0, cursor: onPerson && p.find_my?.length ? 'pointer' : undefined }}
+          >
             <Avatar person={p} size={32} />
             <div style={{ lineHeight: 1.2, minWidth: 0 }}>
               <div className="ellipsis" style={{ fontSize: 13, fontWeight: 600 }}>
@@ -163,7 +167,7 @@ function People() {
  * Calendar card ("This week", concept board Main, 30 Nov): people in the header, then one row per
  * day — weekday and date on the left, events with the people's colour dots and the time.
  */
-export function Calendar() {
+export function Calendar({ onPerson }: { onPerson?: (entity: string) => void } = {}) {
   const cfg = useConfig();
   const data = useEvents(cfg);
   const days = buildDays(cfg, data, useHass());
@@ -173,7 +177,7 @@ export function Calendar() {
     <PCard style={{ flex: 1, minHeight: 0, gap: 6 }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, paddingBottom: 6, flex: 'none' }}>
         <div style={{ fontSize: 20, fontWeight: 600, whiteSpace: 'nowrap' }}>This week</div>
-        <People />
+        <People onPerson={onPerson} />
       </div>
       <div className="scroll" style={{ flex: 1, minHeight: 0 }}>
         {days.map((day, i) => {

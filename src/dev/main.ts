@@ -13,7 +13,7 @@ const card = document.createElement('ha-dash-card') as HTMLElement & { hass: Has
 // ?green=%23ff00ff → try a colour override
 const green = new URLSearchParams(location.search).get('green');
 // public/car.png (not committed) is used as the car picture when present
-card.setConfig({ ...(green ? { colors: { green } } : {}), car_image: '/car.png' });
+card.setConfig({ ...(green ? { colors: { green } } : {}), car_image: '/car.png', find_my_account: 'someone@example.com' });
 frame.appendChild(card);
 
 const update = (h: Hass) => {

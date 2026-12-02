@@ -73,8 +73,9 @@ export function ChartSheet({ title, sub, stats, onClose, children, extra }: { ti
         })}
       </div>
       {/* With extra details the chart keeps a fixed height and the details fill the rest */}
-      <div style={extra ? { height: CHART_H, flex: 'none', display: 'flex', flexDirection: 'column', gap: 8 } : { flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }}>{children}</div>
-      {extra && <div style={{ flex: 1, minHeight: 0, overflow: 'hidden', display: 'flex', flexDirection: 'column', gap: 14 }}>{extra}</div>}
+      {/* The chart gives way first (down to 140 px) so the details below always fit */}
+      <div style={extra ? { flex: `0 1 ${CHART_H}px`, minHeight: 140, display: 'flex', flexDirection: 'column', gap: 8 } : { flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }}>{children}</div>
+      {extra && <div style={{ flex: 'none', display: 'flex', flexDirection: 'column', gap: 14 }}>{extra}</div>}
     </PCard>
   );
 }

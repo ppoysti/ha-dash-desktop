@@ -11,6 +11,7 @@ import { useHass } from './hass';
 import { E } from './entities';
 import { Dot, Icon } from './ui';
 import { Calendar } from './sections/Calendar';
+import { FindMy } from './wall/FindMy';
 import { CarMore, DepartureSettings, PinPad, type SubView } from './sections/Car';
 import { Maintenance } from './sections/Maintenance';
 import { Ac } from './phone/PhoneClimate';
@@ -117,6 +118,7 @@ export function App() {
   const leak = hass.states[E.leak];
   const [left, setLeft] = useState<null | 'price' | 'maint' | 'outdoor' | 'indoor'>(null);
   const [room, setRoom] = useState<string | null>(null);
+  const [findMy, setFindMy] = useState<string | null>(null);
   const [right, setRight] = useState<SubView>(null);
   const dim = {
     opacity: offlineSince ? 0.45 : 1,
@@ -127,6 +129,7 @@ export function App() {
   useEffect(() => {
     setLeft(null);
     setRoom(null);
+    setFindMy(null);
     setRight(null);
   }, [resetKey]);
 
@@ -174,8 +177,9 @@ export function App() {
 
       {/* Middle: the week; a light room opens over it */}
       <div style={{ ...column, ...dim }}>
-        <Calendar />
+        <Calendar onPerson={setFindMy} />
         {room && <RoomPanel roomKey={room} onClose={() => setRoom(null)} />}
+        {findMy && !room && <FindMy person={findMy} onClose={() => setFindMy(null)} />}
       </div>
 
       {/* Right: car, AC, vacuum */}

@@ -5,7 +5,9 @@ import { createContext, useContext } from 'react';
  *
  *   type: custom:ha-dash-card
  *   people:
- *     - { entity: person.someone, name: Someone, color: green }
+ *     - { entity: person.someone, name: Someone, color: green,
+ *         find_my: [device_tracker.someones_iphone, device_tracker.someones_airpods] }   # iCloud trackers
+ *   find_my_account: someone@example.com   # Apple Account the iCloud integration signed in with
  *   calendars:
  *     - { entity: calendar.someone, person: Someone }
  *     - { entity: calendar.holidays, holiday: true }
@@ -39,6 +41,8 @@ export interface PersonConfig {
   entity: string;
   name: string;
   color: ColorName;
+  /** iCloud device trackers shown in this person's Find My panel (tap the avatar). */
+  find_my?: string[];
 }
 
 export interface CalendarConfig {
@@ -155,6 +159,8 @@ export interface DashConfig {
   ignore_offline: string[];
   /** Picture for the car tab (e.g. /local/ha-dash/car.png); a car icon is shown without it. */
   car_image?: string;
+  /** Apple Account of the iCloud integration — needed for icloud.play_sound. */
+  find_my_account?: string;
   vacuum: { viewBox: string; rooms: VacuumRoomConfig[] };
   /** Colour overrides, e.g. { green: '#5BD69A' } — keys from `palette` in src/tokens.ts. */
   colors: Record<string, string>;
@@ -165,6 +171,7 @@ export interface DashConfig {
 }
 
 export const exampleConfig: DashConfig = {
+  find_my_account: 'someone@example.com',
   colors: {},
   layout: 'auto',
   price: defaultPrice,
@@ -172,8 +179,8 @@ export const exampleConfig: DashConfig = {
   behaviour: defaultBehaviour,
   ignore_offline: [],
   people: [
-    { entity: 'person.alex', name: 'Alex', color: 'green' },
-    { entity: 'person.sam', name: 'Sam', color: 'red' },
+    { entity: 'person.alex', name: 'Alex', color: 'green', find_my: ['device_tracker.alex_iphone', 'device_tracker.alex_airpods'] },
+    { entity: 'person.sam', name: 'Sam', color: 'red', find_my: ['device_tracker.sam_iphone', 'device_tracker.sam_airpods'] },
   ],
   calendars: [
     { entity: 'calendar.alex', person: 'Alex' },
@@ -225,6 +232,7 @@ export function resolveConfig(raw: Partial<DashConfig> | undefined): DashConfig 
     fallback_light: raw?.fallback_light ?? exampleConfig.fallback_light,
     nordpool: raw?.nordpool ?? exampleConfig.nordpool,
     car_image: raw?.car_image,
+    find_my_account: raw?.find_my_account,
     ignore_offline: raw?.ignore_offline ?? [],
     vacuum: raw?.vacuum ?? exampleConfig.vacuum,
     colors: raw?.colors ?? {},
