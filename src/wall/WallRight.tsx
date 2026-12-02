@@ -11,7 +11,7 @@ import { useConfig } from '../config';
 import { ago, CmdButton, duration, useCarAlerts, useCarCommand, type SubView } from '../sections/Car';
 import { useAc } from '../sections/Climate';
 import { fmtTemp } from '../sections/Weather';
-import { CardHead, lbl, mockFlag, num, P, PBtn, PCard } from '../phone/ui';
+import { CardHead, lbl, num, P, PBtn, PCard } from '../phone/ui';
 
 const C = E.car;
 
@@ -61,14 +61,11 @@ export function CarCard({ open }: { open: (v: SubView) => void }) {
           position: 'relative',
         }}
       >
-        {mockFlag('hdr') ? (
-          <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-            <Icon path={mdiCarElectricOutline} size={16} color={charging ? c.green : c.icon} />
-            <span style={lbl}>Car</span>
-          </span>
-        ) : (
-          <span style={lbl}>Range</span>
-        )}
+        {/* Icon + label like every other card; "range" moves next to the number */}
+        <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+          <Icon path={mdiCarElectricOutline} size={16} color={charging ? c.green : c.icon} />
+          <span style={lbl}>Car</span>
+        </span>
         <div style={{ fontSize: 40, fontWeight: 600, lineHeight: 1.1, ...num }}>
           {range === undefined ? '–' : Math.round(range)}
           <span
@@ -80,7 +77,7 @@ export function CarCard({ open }: { open: (v: SubView) => void }) {
             }}
           >
             {' '}
-            {mockFlag('hdr') ? 'km range' : 'km'}
+            km range
           </span>
         </div>
         <div
@@ -208,7 +205,7 @@ export function AcCard({ onMore }: { onMore: () => void }) {
     >
       <div style={{ gridColumn: 'span 3', minWidth: 0 }}>
         {/* AC icon is always the wind icon (mdiWeatherWindy), never the A/C air-conditioner icon (decided 2 Dec) */}
-        <CardHead label="AC" icon={mockFlag('hdr') ? mdiWeatherWindy : undefined} iconColour={stateColour} state={stateWord} stateColour={stateColour} meta={settings} />
+        <CardHead label="AC" icon={mdiWeatherWindy} iconColour={stateColour} state={stateWord} stateColour={stateColour} meta={settings} />
       </div>
       <PBtn on={on} pressed={on} label={on ? 'Turn AC off' : 'Turn AC on'} onClick={() => call(on ? 'climate.turn_off' : 'climate.turn_on', E.ac)}>
         <Icon path={mdiPower} size={20} color={on ? c.onSelected : c.textSoft} />

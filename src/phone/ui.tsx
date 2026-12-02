@@ -9,9 +9,6 @@ import type { CSSProperties, ReactNode } from 'react';
 import { c } from '../tokens';
 import { Icon } from '../ui';
 
-/** MOCKUP (header-mock): dev switches for comparing variants on the canvas (?hdr=1, ?mop=b). */
-export const mockFlag = (k: string) => new URLSearchParams(location.search).get(k);
-
 export const P = {
   page: 16, // side padding of a tab page
   gap: 12, // between cards, and between blocks inside a card
