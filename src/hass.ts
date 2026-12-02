@@ -11,6 +11,8 @@ export interface HassEntity {
   attributes: Record<string, any>;
   last_changed: string;
   last_updated: string;
+  /** Last time the integration reported the state, even if nothing changed (HA 2024.3+). */
+  last_reported?: string;
 }
 
 export interface Hass {

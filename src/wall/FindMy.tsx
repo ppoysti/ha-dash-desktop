@@ -9,7 +9,7 @@ import { Icon } from '../ui';
 import { alpha, c, identity } from '../tokens';
 import { useConfig, type PersonConfig } from '../config';
 import { useEntity, useHass } from '../hass';
-import { Avatar } from '../sections/Clock';
+import { Avatar, useNow } from '../sections/Clock';
 import { lbl, P, PBtn, PCard } from '../phone/ui';
 
 /** Device icon from the iCloud model name ("iPhone 17 Pro", "AirPods Pro (3rd generation)"). */
@@ -47,7 +47,7 @@ function Device({ entity, account }: { entity: string; account?: string }) {
       <div style={{ flex: 1, minWidth: 0 }}>
         <div className="ellipsis" style={{ fontSize: 16, fontWeight: 600 }}>{name}</div>
         <div className="ellipsis" style={{ fontSize: 13, color: sent ? c.green : c.label }}>
-          {sent ? (online ? 'Playing sound…' : 'Sound sent · plays if they reconnect') : online ? [e.state === 'home' ? 'Home' : 'Away', battery ?? 'Online'].join(' · ') : earbuds ? 'Not connected · plays if they reconnect' : 'Offline'}
+          {sent ? (online ? 'Playing sound…' : 'Sound sent') : online ? (battery ?? 'Online') : earbuds ? 'Not connected' : 'Offline'}
         </div>
       </div>
       <PBtn
@@ -80,12 +80,41 @@ function PersonTile({ p, picked, onPick }: { p: PersonConfig; picked: boolean; o
   );
 }
 
-/** The Find My sheet; `person` is the entity of the avatar that was tapped. */
+/** Last time this page asked iCloud for fresh data (icloud.update); kept across openings of the sheet. */
+let lastRefresh = 0;
+/** At most one refresh per 5 minutes: the iCloud API is unofficial and throttles or signs out busy clients. */
+const REFRESH_GAP = 5 * 60_000;
+
+/** "Updated just now / 4 min ago / 1 h ago" from the newest report among the devices. */
+function Freshness({ devices, refreshing }: { devices: string[]; refreshing: boolean }) {
+  const hass = useHass();
+  const now = useNow(30_000).getTime();
+  const times = devices.map((d) => hass.states[d]).filter(Boolean).map((e) => Date.parse(e.last_reported ?? e.last_updated));
+  if (!times.length) return null;
+  // "Updating…" until a report newer than the refresh arrives (or the 15 s wait runs out)
+  if (refreshing && Math.max(...times) < lastRefresh) return <>Updating…</>;
+  const min = Math.max(0, Math.round((now - Math.max(...times)) / 60_000));
+  return <>Updated {min < 1 ? 'just now' : min < 60 ? `${min} min ago` : `${Math.round(min / 60)} h ago`}</>;
+}
+
+/** The Find My sheet; `person` is the entity of the avatar that was tapped. Opening it refreshes iCloud (rate-limited). */
 export function FindMy({ person, onClose }: { person: string; onClose: () => void }) {
   const { people, find_my_account } = useConfig();
+  const hass = useHass();
   const withDevices = people.filter((p) => p.find_my?.length);
   const [pick, setPick] = useState(person);
   const sel = withDevices.find((p) => p.entity === pick) ?? withDevices[0];
+  const [refreshing, setRefreshing] = useState(false);
+  useEffect(() => {
+    if (!find_my_account || Date.now() - lastRefresh < REFRESH_GAP) return;
+    lastRefresh = Date.now();
+    setRefreshing(true);
+    // The update returns before iCloud answers; new states follow a few seconds later
+    hass.callService('icloud', 'update', { account: find_my_account }).catch(() => undefined);
+    const t = setTimeout(() => setRefreshing(false), 15_000);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per opening
+  }, []);
   return (
     <PCard className="appear" style={{ position: 'absolute', inset: 0, zIndex: 5 }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
@@ -99,7 +128,12 @@ export function FindMy({ person, onClose }: { person: string; onClose: () => voi
           <PersonTile key={p.entity} p={p} picked={p === sel} onPick={() => setPick(p.entity)} />
         ))}
       </div>
-      <span style={{ ...lbl, marginTop: 4 }}>Devices</span>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginTop: 4 }}>
+        <span style={lbl}>Devices</span>
+        <span style={{ fontSize: 12, color: c.label }}>
+          <Freshness devices={sel?.find_my ?? []} refreshing={refreshing} />
+        </span>
+      </div>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
         {sel?.find_my?.map((d) => <Device key={d} entity={d} account={find_my_account} />)}
       </div>
