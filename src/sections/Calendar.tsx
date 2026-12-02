@@ -2,9 +2,9 @@
  * Calendar (middle column): the next 7 days from the calendars in the card YAML.
  * Layout rules: decisions log → Sections → Calendar.
  */
-import { mdiFlagVariantOutline } from '@mdi/js';
+import { mdiChevronRight, mdiFlagVariantOutline } from '@mdi/js';
 import { Icon } from '../ui';
-import { num, PCard } from '../phone/ui';
+import { num, P, PCard } from '../phone/ui';
 import { Avatar } from './Clock';
 import { c, identity } from '../tokens';
 import { useConfig, type DashConfig } from '../config';
@@ -140,22 +140,31 @@ function People({ onPerson }: { onPerson?: (entity: string) => void }) {
   const { people } = useConfig();
   const hass = useHass();
   return (
-    <div style={{ display: 'flex', gap: 12, minWidth: 0 }}>
+    <div style={{ display: 'flex', gap: 8, minWidth: 0 }}>
       {people.map((p) => {
         const home = hass.states[p.entity]?.state === 'home';
+        const tappable = !!(onPerson && p.find_my?.length);
+        // MOCKUP: ?hint=a → a small › only; ?hint=b → a tile background + ›
+        const hint = new URLSearchParams(location.search).get('hint');
+        const tile = tappable && hint === 'b';
         return (
           <div
             key={p.entity}
-            onClick={onPerson && p.find_my?.length ? () => onPerson(p.entity) : undefined}
-            style={{ display: 'flex', alignItems: 'center', gap: 8, opacity: home ? 1 : 0.6, minWidth: 0, cursor: onPerson && p.find_my?.length ? 'pointer' : undefined }}
+            onClick={tappable ? () => onPerson!(p.entity) : undefined}
+            style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0, cursor: tappable ? 'pointer' : undefined, ...(tile ? { background: c.area, borderRadius: P.surface, padding: '4px 0 4px 4px', gap: 2 } : {}) }}
           >
-            <Avatar person={p} size={32} />
+            <div style={{ display: 'flex', alignItems: 'center', gap: tile ? 6 : 8, opacity: home ? 1 : 0.6, minWidth: 0 }}>
+            <div style={{ flex: 'none', display: 'flex' }}>
+              <Avatar person={p} size={tile ? 30 : 32} />
+            </div>
             <div style={{ lineHeight: 1.2, minWidth: 0 }}>
               <div className="ellipsis" style={{ fontSize: 13, fontWeight: 600 }}>
                 {p.name}
               </div>
               <div style={{ fontSize: 12, color: home ? identity[p.color] : c.label }}>{home ? 'Home' : 'Away'}</div>
             </div>
+            </div>
+            {tappable && hint && <Icon path={mdiChevronRight} size={tile ? 16 : 18} color={c.label} style={{ marginLeft: tile ? 0 : -4, marginRight: tile ? 2 : 0 }} />}
           </div>
         );
       })}
@@ -175,7 +184,7 @@ export function Calendar({ onPerson }: { onPerson?: (entity: string) => void } =
 
   return (
     <PCard style={{ flex: 1, minHeight: 0, gap: 6 }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, paddingBottom: 6, flex: 'none' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, paddingBottom: 6, flex: 'none' }}>
         <div style={{ fontSize: 20, fontWeight: 600, whiteSpace: 'nowrap' }}>This week</div>
         <People onPerson={onPerson} />
       </div>
