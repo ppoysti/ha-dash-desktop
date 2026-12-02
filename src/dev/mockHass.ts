@@ -132,6 +132,13 @@ export function createMockHass(onChange: (h: Hass) => void): Hass {
       hallway: { area_id: 'hallway', name: 'Hallway', icon: 'mdi:door-open' },
     },
     user: { name: 'ha-ipad', is_admin: false },
+    // iCloud: each tracker's device has a Play sound button (Find My presses it); Sam's AirPods have none (fallback path)
+    entities: Object.fromEntries(
+      ['alex_iphone', 'alex_airpods', 'sam_iphone', 'sam_airpods'].flatMap((d) => [
+        [`device_tracker.${d}`, { entity_id: `device_tracker.${d}`, device_id: `dev_${d}`, platform: 'icloud' }],
+        ...(d === 'sam_airpods' ? [] : [[`button.${d}_play_sound`, { entity_id: `button.${d}_play_sound`, device_id: `dev_${d}`, platform: 'icloud' }]]),
+      ]),
+    ),
     async callService(domain, service, data, target) {
       console.info('[mock] callService', `${domain}.${service}`, data ?? {}, target ?? {});
       if (domain === 'script' && service === 'unlock_car') {

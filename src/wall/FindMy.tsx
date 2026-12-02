@@ -1,7 +1,7 @@
 /**
  * Find My (wall, opens over the calendar when a person's avatar is tapped): that person's Apple
  * devices from the iCloud integration — phone, AirPods — each with a Play sound button
- * (icloud.play_sound); AirPods stay playable while "not connected" (in their case). People switch with the tiles at the top, like the Indoor room tiles.
+ * (the device's iCloud "Play sound" button, or icloud.play_sound by name); AirPods stay playable while "not connected" (in their case). People switch with the tiles at the top, like the Indoor room tiles.
  */
 import { useEffect, useState } from 'react';
 import { mdiCellphone, mdiCheck, mdiEarbuds, mdiLaptop, mdiTablet, mdiVolumeHigh, mdiWatch } from '@mdi/js';
@@ -35,10 +35,14 @@ function Device({ entity, account }: { entity: string; account?: string }) {
   const earbuds = deviceIcon(a.device_name) === mdiEarbuds;
   const playable = online || earbuds;
   const battery = typeof a.battery === 'number' ? `${a.battery} %${a.battery_status === 'Charging' ? ' · charging' : ''}` : undefined;
+  // The iCloud integration gives every device a "Play sound" button: press that (exact device).
+  // Fallback for setups without it: icloud.play_sound, which matches the device by name.
+  const dev = hass.entities?.[entity]?.device_id;
+  const button = dev ? Object.values(hass.entities ?? {}).find((x) => x.device_id === dev && x.entity_id.startsWith('button.') && x.entity_id.endsWith('_play_sound'))?.entity_id : undefined;
   const play = () => {
-    if (!account || !playable) return;
-    // iCloud matches the device by its name (spaces ignored), i.e. the tracker's original name
-    hass.callService('icloud', 'play_sound', { account, device_name: name });
+    if (!playable || (!button && !account)) return;
+    if (button) hass.callService('button', 'press', undefined, { entity_id: button });
+    else hass.callService('icloud', 'play_sound', { account, device_name: name });
     setSent(true);
   };
   return (
@@ -53,7 +57,7 @@ function Device({ entity, account }: { entity: string; account?: string }) {
       <PBtn
         onClick={play}
         label={`Play sound on ${name}`}
-        disabled={!playable || !account}
+        disabled={!playable || (!button && !account)}
         style={{ width: 56, height: 56, flex: 'none', borderRadius: '50%', padding: 0, background: sent ? alpha(c.green, 25) : c.controlInArea }}
       >
         <Icon path={sent ? mdiCheck : mdiVolumeHigh} size={26} color={sent ? c.green : c.text} />
