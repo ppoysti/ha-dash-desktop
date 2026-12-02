@@ -61,7 +61,7 @@ const initial: HassEntity[] = [
   ent('switch.ioniq_5_climate', 'off'),
   ent('device_tracker.ioniq_5_location', 'home'),
   // iCloud trackers (Find My panel)
-  ent('device_tracker.alex_iphone', 'home', { friendly_name: 'Alex’s iPhone', device_name: 'iPhone 17 Pro', device_status: 'online', battery: 69, battery_status: 'NotCharging', source_type: 'gps' }),
+  ent('device_tracker.alex_iphone', 'home', { friendly_name: 'Alex’s iPhone', device_name: 'iPhone 17 Pro', device_status: 'pending', battery: 69, battery_status: 'NotCharging', source_type: 'gps' }),
   ent('device_tracker.alex_airpods', 'home', { friendly_name: 'Alex’s AirPods Pro', device_name: 'AirPods Pro (3rd generation)', device_status: 'online', battery_status: 'Unknown', source_type: 'gps' }),
   ent('device_tracker.sam_iphone', 'not_home', { friendly_name: 'Sam’s iPhone', device_name: 'iPhone 16', device_status: 'online', battery: 23, battery_status: 'Charging', source_type: 'gps' }),
   ent('device_tracker.sam_airpods', 'not_home', { friendly_name: 'Sam’s AirPods Pro', device_name: 'AirPods Pro (2nd generation)', device_status: 'offline', battery_status: 'Unknown', source_type: 'gps' }),
