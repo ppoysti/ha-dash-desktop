@@ -208,14 +208,15 @@ export function Calendar() {
 
 function EventRow({ e, past }: { e: DayEvent; past: boolean }) {
   return (
-    <div style={{ opacity: past ? 0.35 : 1, display: 'flex', alignItems: 'center', gap: 8, fontSize: 14, minHeight: 20, transition: 'opacity 150ms ease-out' }}>
+    <div style={{ opacity: past ? 0.35 : 1, display: 'flex', alignItems: 'flex-start', gap: 8, fontSize: 14, lineHeight: '20px', minHeight: 20, transition: 'opacity 150ms ease-out' }}>
       {/* One thin strip per person in their colour (shared events: side by side); slimmer than the old dots */}
-      <span title={e.who.map((w) => w.name).join(', ')} style={{ minWidth: 10, flex: 'none', display: 'flex', gap: 2 }}>
+      <span title={e.who.map((w) => w.name).join(', ')} style={{ minWidth: 10, flex: 'none', display: 'flex', gap: 2, marginTop: 2 }}>
         {e.who.slice(0, 3).map((w) => (
           <span key={w.name} style={{ width: 3, height: 16, borderRadius: 2, flex: 'none', background: w.colour }} />
         ))}
       </span>
-      <span className="ellipsis" style={{ flex: 1, minWidth: 0, color: c.text }}>
+      {/* Long titles wrap to a second line, then end in an ellipsis; strip and time stay on the first line */}
+      <span className="clamp2" style={{ flex: 1, minWidth: 0, color: c.text }}>
         {e.title}
       </span>
       <span style={{ fontSize: 12, color: c.label, flex: 'none', ...num, letterSpacing: 0 }}>{e.allDay ? 'All day' : hhmm(e.start)}</span>

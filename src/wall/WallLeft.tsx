@@ -4,7 +4,7 @@
  * system status open as sheets over the column (see Wall.tsx).
  */
 import type { ReactNode } from 'react';
-import { mdiArrowDown, mdiArrowRight, mdiArrowUp, mdiClockOutline, mdiLightningBolt, mdiWrenchOutline, mdiThermometer, mdiWaterOutline } from '@mdi/js';
+import { mdiArrowDown, mdiArrowRight, mdiArrowUp, mdiClockOutline, mdiChevronRight, mdiLightningBolt, mdiWrenchOutline, mdiThermometer, mdiWaterOutline } from '@mdi/js';
 import { Dot, Icon } from '../ui';
 import { alpha, c, tempColour } from '../tokens';
 import { E } from '../entities';
@@ -15,7 +15,7 @@ import { CONDITION, conditionIcon, fmtTemp, toMs } from '../sections/Weather';
 import { useStatusSummary } from '../sections/Maintenance';
 import { hhmm00, usePriceSlots } from '../sections/Price';
 import { useIsNight, useScene, wallScene } from '../scene';
-import { num, P, PCard } from '../phone/ui';
+import { lbl, num, P, PCard } from '../phone/ui';
 import { OpenLabel } from './WallCharts';
 
 const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
@@ -178,7 +178,7 @@ export function Outdoor({ onOpen, extra }: { onOpen?: () => void; extra?: ReactN
         }}
       >
         <div>
-          <OpenLabel>Outdoor</OpenLabel>
+          <span style={lbl}>Outdoor</span>
           <div
             style={{
               fontSize: 40,
@@ -215,6 +215,8 @@ export function Outdoor({ onOpen, extra }: { onOpen?: () => void; extra?: ReactN
           >
             {cond && <Icon path={conditionIcon(cond, new Date(), isNight(new Date()))} size={18} color={c.forecastIcon} />}
             <span className="ellipsis">{CONDITION[cond]?.[0] ?? ''}</span>
+            {/* opens the outdoor chart: the › sits in this section's top-right corner */}
+            {onOpen && <Icon path={mdiChevronRight} size={20} color={c.label} style={{ marginLeft: 2, marginRight: -4 }} />}
           </div>
           <div className="ellipsis">
             {feels !== undefined && <>Feels like {t(feels)}</>}
@@ -311,12 +313,11 @@ function IndoorRoom({ name, temp, humidity }: { name: string; temp: string; humi
         {h !== undefined && (
           <span
             style={{
-              // Pushed to the right edge so both rooms' humidity lines up; the drop sits close to its number
+              // Right after the temperature (not pushed to the far edge, where it ran into the next room)
               display: 'inline-flex',
               alignItems: 'center',
               gap: 3,
-              marginLeft: 'auto',
-              paddingLeft: 8,
+              marginLeft: 10,
               fontSize: 14,
               color: c.label,
               ...num,
@@ -403,10 +404,10 @@ export function ClimateCard({ onOutdoor, onIndoor }: { onOutdoor: () => void; on
       style={{ borderTop: `1px solid ${c.hairline}`, paddingTop: 12, display: 'flex', flexDirection: 'column', gap: 6, cursor: 'pointer' }}
     >
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        <OpenLabel>Indoor</OpenLabel>
-        <Icon path={mdiThermometer} size={18} color={c.tempWarm} />
+        <span style={lbl}>Indoor</span>
+        <Icon path={mdiChevronRight} size={20} color={c.label} style={{ marginRight: -4 }} />
       </div>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 16 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 24 }}>
         {E.rooms.map((r) => (
           <IndoorRoom key={r.key} name={r.name} temp={r.temp} humidity={r.humidity} />
         ))}
@@ -416,29 +417,34 @@ export function ClimateCard({ onOutdoor, onIndoor }: { onOutdoor: () => void; on
   return <Outdoor onOpen={onOutdoor} extra={indoor} />;
 }
 
-/** MOCKUP (layout-mock): electricity as one horizontal strip — Now, next hour, lowest. */
+/** MOCKUP (layout-mock): electricity as one horizontal strip — Now, Next hour, Cheapest (with its hour). */
 export function ElectricityRow({ onOpen }: { onOpen: () => void }) {
   const { now, next, lowest, priceColour } = usePriceSlots();
-  const cell = (label: ReactNode, v: number | undefined) => (
+  const cell = (label: string, v: number | undefined, at?: string) => (
     <div style={{ minWidth: 0 }}>
-      <div className="ellipsis" style={{ fontSize: 12, color: c.label }}>
+      <div className="ellipsis" style={{ fontSize: 13, color: c.textSoft }}>
         {label}
       </div>
       <div style={{ whiteSpace: 'nowrap' }}>
         <span style={{ fontSize: 26, fontWeight: 600, lineHeight: 1.1, color: v === undefined ? c.text : priceColour(v), ...num }}>{v ?? '–'}</span>
         <span style={{ fontSize: 13, color: c.label, marginLeft: 3 }}>c</span>
+        {/* the cheapest hour goes after its price, so the label stays one short word */}
+        {at && <span style={{ fontSize: 13, color: c.textSoft, marginLeft: 6, ...num, letterSpacing: 0 }}>{at}</span>}
       </div>
     </div>
   );
   return (
-    <PCard onClick={onOpen} style={{ flex: 'none', cursor: 'pointer', display: 'grid', gridTemplateColumns: 'auto repeat(3, minmax(0, 1fr))', alignItems: 'end', columnGap: 14, padding: '12px 16px' }}>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 4, alignSelf: 'stretch', justifyContent: 'space-between' }}>
-        <OpenLabel>Electricity</OpenLabel>
-        <Icon path={mdiLightningBolt} size={20} color={now === undefined ? c.icon : priceColour(now)} />
+    <PCard onClick={onOpen} style={{ flex: 'none', cursor: 'pointer', gap: 6 }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+        <Icon path={mdiLightningBolt} size={16} color={now === undefined ? c.icon : priceColour(now)} />
+        <span style={{ ...lbl, flex: 1 }}>Electricity</span>
+        <Icon path={mdiChevronRight} size={20} color={c.label} style={{ marginRight: -4 }} />
       </div>
-      {cell('Now', now)}
-      {cell(<><Icon path={mdiArrowRight} size={12} color={c.label} style={{ verticalAlign: -1, marginRight: 2 }} />Next</>, next)}
-      {cell(<><Icon path={mdiArrowDown} size={12} color={c.label} style={{ verticalAlign: -1, marginRight: 2 }} />{lowest ? hhmm00(lowest.t) : 'Lowest'}</>, lowest?.cents)}
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 16 }}>
+        {cell('Now', now)}
+        {cell('Next hour', next)}
+        {cell('Cheapest', lowest?.cents, lowest && hhmm00(lowest.t))}
+      </div>
     </PCard>
   );
 }
