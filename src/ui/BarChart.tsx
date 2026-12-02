@@ -100,7 +100,7 @@ export function dim(colour: string) {
 }
 
 /** Hour label every 3rd bar counted from "Now" (so a label never crowds the "Now" bar). */
-export function hourLabel(t: number, isNow: boolean, stepsFromNow: number) {
+export function hourLabel(t: number, isNow: boolean, stepsFromNow: number, every = 3) {
   if (isNow) return 'Now';
-  return stepsFromNow % 3 === 0 ? String(new Date(t).getHours()).padStart(2, '0') : '';
+  return stepsFromNow % every === 0 ? String(new Date(t).getHours()).padStart(2, '0') : '';
 }
