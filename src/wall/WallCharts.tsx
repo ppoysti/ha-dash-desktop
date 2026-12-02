@@ -1,12 +1,13 @@
 /**
- * The wall's chart sheets: Outdoor (last 12 h, patio probe), Indoor (last 12 h per room) and Electricity
- * (next 12 h prices). All three open over the same area — outdoor, indoor and electricity cards —
- * and share one layout (ChartSheet): title + "12 hours" + Close, three stat tiles, then a line
- * chart (LineChart: temperatures a smooth curve, prices hourly steps) with a vertical scale on the left.
- * The cards show they open a chart the same way: a small › after their label (OpenLabel).
+ * The wall's chart sheets: Outdoor (last 12 h, patio probe), Indoor (last 12 h per room, humidity as
+ * muted bars) and Electricity (next 12 h prices). All three cover the whole left column (clock
+ * included) and share one layout (ChartSheet): title + Close, stat tiles, a fixed-height line chart
+ * (LineChart: temperatures a smooth curve, prices hourly steps), then details below it — the coming
+ * hours and days, a per-room table, or every hour's price with the cheapest 3-hour window.
+ * The cards show they open a sheet with a › in their top-right corner.
  */
 import { useState, type ReactNode } from 'react';
-import { mdiArrowDown, mdiArrowRight, mdiArrowUp, mdiChevronRight, mdiWaterOutline } from '@mdi/js';
+import { mdiArrowDown, mdiArrowRight, mdiArrowUp, mdiWaterOutline } from '@mdi/js';
 import { Icon } from '../ui';
 import { hourLabel } from '../ui/BarChart';
 import { LineChart } from '../ui/LineChart';
@@ -17,17 +18,7 @@ import { useDailyForecast, useHourlyForecast, useHourlyHistory } from '../data';
 import { conditionIcon, fmtTemp } from '../sections/Weather';
 import { useIsNight } from '../scene';
 import { hhmm00, PriceChart, usePriceSlots } from '../sections/Price';
-import { lbl, num, P, PBtn, PCard } from '../phone/ui';
-
-/** A card label followed by a small ›: the card opens a chart sheet. */
-export function OpenLabel({ children }: { children: ReactNode }) {
-  return (
-    <span style={{ ...lbl, display: 'inline-flex', alignItems: 'center', gap: 2 }}>
-      {children}
-      <Icon path={mdiChevronRight} size={16} color={c.label} />
-    </span>
-  );
-}
+import { num, P, PBtn, PCard } from '../phone/ui';
 
 export interface ChartStat {
   name: ReactNode;
@@ -81,17 +72,17 @@ export function ChartSheet({ title, sub, stats, onClose, children, extra }: { ti
           );
         })}
       </div>
-      {/* MOCKUP (layout-mock): with extra details the chart keeps a fixed height and the details fill the rest */}
+      {/* With extra details the chart keeps a fixed height and the details fill the rest */}
       <div style={extra ? { height: CHART_H, flex: 'none', display: 'flex', flexDirection: 'column', gap: 8 } : { flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }}>{children}</div>
       {extra && <div style={{ flex: 1, minHeight: 0, overflow: 'hidden', display: 'flex', flexDirection: 'column', gap: 14 }}>{extra}</div>}
     </PCard>
   );
 }
 
-/** MOCKUP: chart height when a sheet carries extra details below it. */
+/** Chart height when a sheet carries extra details below it. */
 const CHART_H = 230;
-/** MOCKUP: hour labels on every hour (?labels=1) or every other hour (default, ?labels=2). */
-export const LABEL_EVERY = Number(new URLSearchParams(location.search).get('labels') ?? 2) || 2;
+/** Hour labels on every other hour (every hour was too busy); dotted guides every 4 h. */
+export const LABEL_EVERY = 2;
 
 /** A small titled block under the chart. */
 function Section({ title, right, children }: { title: string; right?: ReactNode; children: ReactNode }) {
@@ -238,7 +229,7 @@ export function IndoorSheet({ onClose }: { onClose: () => void }) {
 /** Electricity: now, next hour, lowest (with its hour); bars coloured by price. */
 export function PriceSheet({ onClose }: { onClose: () => void }) {
   const { now, next, priceColour } = usePriceSlots();
-  const v = (x?: number) => (x === undefined ? '–' : <>{x}{unit(' c')}</>);
+  const v = (x?: number) => (x === undefined ? '–' : <>{x}{unit(' c/kWh')}</>);
   return (
     <ChartSheet
       extra={<PriceExtra />}
@@ -256,7 +247,7 @@ export function PriceSheet({ onClose }: { onClose: () => void }) {
 }
 
 /* ------------------------------------------------------------------ */
-/* MOCKUP (layout-mock): details under the charts                      */
+/* Details under the charts                                            */
 /* ------------------------------------------------------------------ */
 
 const tile = { borderRadius: P.surface, background: c.area, minWidth: 0 } as const;
@@ -366,7 +357,7 @@ function PriceExtra() {
   const avg = known.length ? known.reduce((a, s) => a + s.cents, 0) / known.length : undefined;
   return (
     <>
-      <Section title="Hour by hour" right="c/kWh">
+      <Section title="Hour by hour">
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(6, minmax(0, 1fr))', gap: 6 }}>
           {known.map((s) => (
             <div key={s.t} style={{ ...tile, padding: '6px 0', textAlign: 'center' }}>
@@ -382,11 +373,11 @@ function PriceExtra() {
           <div style={{ fontSize: 20, fontWeight: 600, ...num }}>
             {best ? `${hhmm00(best.t)}–${hhmm00(best.t + 3 * 3600_000)}` : '–'}
           </div>
-          {best && <div style={{ fontSize: 13, color: priceColour(Math.round(best.avg)) }}>avg {best.avg.toFixed(1)} c</div>}
+          {best && <div style={{ fontSize: 13, color: priceColour(Math.round(best.avg)) }}>avg {best.avg.toFixed(1)} c/kWh</div>}
         </div>
         <div style={{ ...tile, padding: '10px 12px' }}>
           <div style={{ fontSize: 12, color: c.label }}>{known.length} h average</div>
-          <div style={{ fontSize: 20, fontWeight: 600, color: avg === undefined ? c.text : priceColour(Math.round(avg)), ...num }}>{avg === undefined ? '–' : avg.toFixed(1)} {unit('c')}</div>
+          <div style={{ fontSize: 20, fontWeight: 600, color: avg === undefined ? c.text : priceColour(Math.round(avg)), ...num }}>{avg === undefined ? '–' : avg.toFixed(1)} {unit('c/kWh')}</div>
         </div>
       </div>
     </>

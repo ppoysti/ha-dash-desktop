@@ -4,7 +4,7 @@
  * system status open as sheets over the column (see Wall.tsx).
  */
 import type { ReactNode } from 'react';
-import { mdiArrowDown, mdiArrowRight, mdiArrowUp, mdiClockOutline, mdiChevronRight, mdiLightningBolt, mdiWrenchOutline, mdiThermometer, mdiWaterOutline } from '@mdi/js';
+import { mdiArrowDown, mdiArrowUp, mdiChevronRight, mdiHomeOutline, mdiLightningBolt, mdiPineTree, mdiWrenchOutline, mdiWaterOutline } from '@mdi/js';
 import { Dot, Icon } from '../ui';
 import { alpha, c, tempColour } from '../tokens';
 import { E } from '../entities';
@@ -16,7 +16,6 @@ import { useStatusSummary } from '../sections/Maintenance';
 import { hhmm00, usePriceSlots } from '../sections/Price';
 import { useIsNight, useScene, wallScene } from '../scene';
 import { lbl, num, P, PCard } from '../phone/ui';
-import { OpenLabel } from './WallCharts';
 
 const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
@@ -178,7 +177,11 @@ export function Outdoor({ onOpen, extra }: { onOpen?: () => void; extra?: ReactN
         }}
       >
         <div>
-          <span style={lbl}>Outdoor</span>
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+            {/* label icons like Electricity's bolt, tinted by the value they label */}
+            <Icon path={mdiPineTree} size={16} color={outdoor === undefined ? c.icon : tempColour(outdoor)} />
+            <span style={lbl}>Outdoor</span>
+          </span>
           <div
             style={{
               fontSize: 40,
@@ -333,68 +336,12 @@ function IndoorRoom({ name, temp, humidity }: { name: string; temp: string; humi
   );
 }
 
-/** Indoor card: temperature and humidity per room (humidity right-aligned). */
-export function Indoor({ onOpen }: { onOpen?: () => void }) {
-  return (
-    <PCard onClick={onOpen} style={{ gap: 8, minHeight: 0, overflow: 'hidden', cursor: onOpen ? 'pointer' : undefined }}>
-      <div
-        style={{
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-        }}
-      >
-        <OpenLabel>Indoor</OpenLabel>
-        <Icon path={mdiThermometer} size={18} color={c.tempWarm} />
-      </div>
-      {E.rooms.map((r) => (
-        <IndoorRoom key={r.key} name={r.name} temp={r.temp} humidity={r.humidity} />
-      ))}
-    </PCard>
-  );
-}
-
 /**
- * Electricity card, laid out like Indoor: label › and its icon, then two rows — small label, big value,
- * a quiet detail on the right (next hour; the lowest hour's time). The 12 h chart is in the sheet.
- */
-export function Electricity({ onOpen }: { onOpen: () => void }) {
-  const { now, next, lowest, priceColour } = usePriceSlots();
-  const row = (name: string, v: number | undefined, icon: string, detail: string | undefined) => (
-    <div style={{ minWidth: 0 }}>
-      <div className="ellipsis" style={{ fontSize: 13, color: c.textSoft }}>
-        {name}
-      </div>
-      <div style={{ display: 'flex', alignItems: 'baseline', whiteSpace: 'nowrap' }}>
-        <span style={{ fontSize: 30, fontWeight: 600, lineHeight: 1.1, color: v === undefined ? c.text : priceColour(v), ...num }}>{v ?? '–'}</span>
-        <span style={{ fontSize: 14, color: c.label, marginLeft: 4 }}>c</span>
-        {detail && (
-          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 3, marginLeft: 'auto', paddingLeft: 8, fontSize: 14, color: c.label, ...num, letterSpacing: 0 }}>
-            <Icon path={icon} size={14} color={c.forecastIcon} />
-            {detail}
-          </span>
-        )}
-      </div>
-    </div>
-  );
-  return (
-    <PCard onClick={onOpen} style={{ gap: 8, minHeight: 0, overflow: 'hidden', cursor: 'pointer' }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        <OpenLabel>Electricity</OpenLabel>
-        <Icon path={mdiLightningBolt} size={18} color={now === undefined ? c.icon : priceColour(now)} />
-      </div>
-      {row('Now', now, mdiArrowRight, next === undefined ? undefined : `${next} c`)}
-      {row('Lowest', lowest?.cents, mdiClockOutline, lowest ? hhmm00(lowest.t) : undefined)}
-    </PCard>
-  );
-}
-
-
-/**
- * MOCKUP (layout-mock): Outdoor and Indoor in one card. The indoor half is its own tap target
+ * Outdoor and Indoor in one card. The indoor half is its own tap target
  * (opens the Indoor sheet); the rest of the card opens Outdoor.
  */
 export function ClimateCard({ onOutdoor, onIndoor }: { onOutdoor: () => void; onIndoor: () => void }) {
+  const living = useNumber(E.rooms[0].temp);
   const indoor = (
     <div
       onClick={(e) => {
@@ -404,7 +351,10 @@ export function ClimateCard({ onOutdoor, onIndoor }: { onOutdoor: () => void; on
       style={{ borderTop: `1px solid ${c.hairline}`, paddingTop: 12, display: 'flex', flexDirection: 'column', gap: 6, cursor: 'pointer' }}
     >
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        <span style={lbl}>Indoor</span>
+        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+          <Icon path={mdiHomeOutline} size={16} color={living === undefined ? c.icon : tempColour(living)} />
+          <span style={lbl}>Indoor</span>
+        </span>
         <Icon path={mdiChevronRight} size={20} color={c.label} style={{ marginRight: -4 }} />
       </div>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 24 }}>
@@ -417,7 +367,7 @@ export function ClimateCard({ onOutdoor, onIndoor }: { onOutdoor: () => void; on
   return <Outdoor onOpen={onOutdoor} extra={indoor} />;
 }
 
-/** MOCKUP (layout-mock): electricity as one horizontal strip — Now, Next hour, Cheapest (with its hour). */
+/** Electricity as one horizontal strip — Now, Next hour, Cheapest (with its hour). */
 export function ElectricityRow({ onOpen }: { onOpen: () => void }) {
   const { now, next, lowest, priceColour } = usePriceSlots();
   const cell = (label: string, v: number | undefined, at?: string) => (

@@ -155,7 +155,7 @@ export function App() {
       {/* Left: clock on the weather picture, outdoor, indoor + electricity */}
       <div style={column}>
         <Hero offlineSince={offlineSince} onStatus={() => setLeft(left === 'maint' ? null : 'maint')} />
-        {/* MOCKUP (layout-mock): one card for outdoor + indoor, electricity as a strip below.
+        {/* One card for outdoor + indoor, electricity as a strip below.
             Can shrink (and clips) if the card is ever shorter than planned. */}
         <div style={{ ...column, flex: '1 0.01 auto', overflow: 'hidden', justifyContent: 'space-between', ...dim }}>
           <ClimateCard onOutdoor={() => setLeft('outdoor')} onIndoor={() => setLeft('indoor')} />
