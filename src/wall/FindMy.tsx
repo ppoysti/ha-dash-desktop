@@ -1,7 +1,8 @@
 /**
  * Find My (wall, opens over the calendar when a person's avatar is tapped): that person's Apple
- * devices from the iCloud integration — phone, AirPods — each with a Play sound button
- * (the device's iCloud "Play sound" button, or icloud.play_sound by name); AirPods stay playable while "not connected" (in their case). People switch with the tiles at the top, like the Indoor room tiles.
+ * devices from the iCloud integration (phones; any device the YAML lists) — each with a Play sound button
+ * (the device's iCloud "Play sound" button, or icloud.play_sound by name). AirPods were dropped on 2 Dec: iCloud
+ * only reaches them while they're connected, so the button rarely worked. People switch with the tiles at the top, like the Indoor room tiles.
  */
 import { useEffect, useState } from 'react';
 import { mdiCellphone, mdiCheck, mdiEarbuds, mdiLaptop, mdiTablet, mdiVolumeHigh, mdiWatch } from '@mdi/js';
@@ -31,9 +32,7 @@ function Device({ entity, account }: { entity: string; account?: string }) {
   const name: string = a.friendly_name ?? entity;
   // "pending" = iCloud asked the device for an update and is waiting for it: still reachable
   const online = a.device_status === 'online' || a.device_status === 'pending';
-  // AirPods count as offline whenever they're in a closed case; the sound can still be sent
-  const earbuds = deviceIcon(a.device_name) === mdiEarbuds;
-  const playable = online || earbuds;
+  const playable = online;
   const battery = typeof a.battery === 'number' ? `${a.battery} %${a.battery_status === 'Charging' ? ' · charging' : ''}` : undefined;
   // The iCloud integration gives every device a "Play sound" button: press that (exact device).
   // Fallback for setups without it: icloud.play_sound, which matches the device by name.
@@ -51,7 +50,7 @@ function Device({ entity, account }: { entity: string; account?: string }) {
       <div style={{ flex: 1, minWidth: 0 }}>
         <div className="ellipsis" style={{ fontSize: 16, fontWeight: 600 }}>{name}</div>
         <div className="ellipsis" style={{ fontSize: 13, color: sent ? c.green : c.label }}>
-          {sent ? (online ? 'Playing sound…' : 'Sound sent') : online ? (battery ?? 'Online') : earbuds ? 'Not connected' : 'Offline'}
+          {sent ? 'Playing sound…' : online ? (battery ?? 'Online') : 'Offline'}
         </div>
       </div>
       <PBtn
@@ -142,7 +141,7 @@ export function FindMy({ person, onClose }: { person: string; onClose: () => voi
         {sel?.find_my?.map((d) => <Device key={d} entity={d} account={find_my_account} />)}
       </div>
       <div style={{ marginTop: 'auto', fontSize: 13, color: c.label, lineHeight: 1.4 }}>
-        The sound plays at full volume, even in silent mode. AirPods show as not connected while they're in their case.
+        The sound plays at full volume, even in silent mode.
       </div>
     </PCard>
   );

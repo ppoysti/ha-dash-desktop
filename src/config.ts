@@ -6,7 +6,7 @@ import { createContext, useContext } from 'react';
  *   type: custom:ha-dash-card
  *   people:
  *     - { entity: person.someone, name: Someone, color: green,
- *         find_my: [device_tracker.someones_iphone, device_tracker.someones_airpods] }   # iCloud trackers
+ *         find_my: [device_tracker.someones_iphone] }   # iCloud trackers (phones)
  *   find_my_account: someone@example.com   # Apple Account the iCloud integration signed in with
  *   calendars:
  *     - { entity: calendar.someone, person: Someone }
@@ -179,8 +179,8 @@ export const exampleConfig: DashConfig = {
   behaviour: defaultBehaviour,
   ignore_offline: [],
   people: [
-    { entity: 'person.alex', name: 'Alex', color: 'green', find_my: ['device_tracker.alex_iphone', 'device_tracker.alex_airpods'] },
-    { entity: 'person.sam', name: 'Sam', color: 'red', find_my: ['device_tracker.sam_iphone', 'device_tracker.sam_airpods'] },
+    { entity: 'person.alex', name: 'Alex', color: 'green', find_my: ['device_tracker.alex_iphone'] },
+    { entity: 'person.sam', name: 'Sam', color: 'red', find_my: ['device_tracker.sam_iphone'] },
   ],
   calendars: [
     { entity: 'calendar.alex', person: 'Alex' },
