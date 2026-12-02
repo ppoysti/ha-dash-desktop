@@ -2,7 +2,7 @@
  * Wall, right column (concept board Main, 30 Nov): the car and AC cards. The vacuum card is the
  * phone's (PhoneVacuum `wall`). Their More views open as sheets over the column (Wall.tsx).
  */
-import { mdiAirConditioner, mdiCarElectric, mdiCarElectricOutline, mdiChevronRight, mdiFan, mdiFire, mdiLockOpenVariantOutline, mdiLockOutline, mdiMinus, mdiPlus, mdiPower, mdiSnowflake, mdiThermostatAuto } from '@mdi/js';
+import { mdiCarElectric, mdiCarElectricOutline, mdiChevronRight, mdiFan, mdiFire, mdiLockOpenVariantOutline, mdiLockOutline, mdiMinus, mdiPlus, mdiPower, mdiSnowflake, mdiThermostatAuto, mdiWeatherWindy } from '@mdi/js';
 import { Icon } from '../ui';
 import { c, tempColour } from '../tokens';
 import { E } from '../entities';
@@ -207,7 +207,8 @@ export function AcCard({ onMore }: { onMore: () => void }) {
       }}
     >
       <div style={{ gridColumn: 'span 3', minWidth: 0 }}>
-        <CardHead label="AC" icon={mockFlag('hdr') ? mdiAirConditioner : undefined} iconColour={stateColour} state={stateWord} stateColour={stateColour} meta={settings} />
+        {/* AC icon is always the wind icon (mdiWeatherWindy), never the A/C air-conditioner icon (decided 2 Dec) */}
+        <CardHead label="AC" icon={mockFlag('hdr') ? mdiWeatherWindy : undefined} iconColour={stateColour} state={stateWord} stateColour={stateColour} meta={settings} />
       </div>
       <PBtn on={on} pressed={on} label={on ? 'Turn AC off' : 'Turn AC on'} onClick={() => call(on ? 'climate.turn_off' : 'climate.turn_on', E.ac)}>
         <Icon path={mdiPower} size={20} color={on ? c.onSelected : c.textSoft} />
