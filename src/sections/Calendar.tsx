@@ -144,9 +144,8 @@ function People({ onPerson }: { onPerson?: (entity: string) => void }) {
       {people.map((p) => {
         const home = hass.states[p.entity]?.state === 'home';
         const tappable = !!(onPerson && p.find_my?.length);
-        // MOCKUP: ?hint=a → a small › only; ?hint=b → a tile background + ›
-        const hint = new URLSearchParams(location.search).get('hint');
-        const tile = tappable && hint === 'b';
+        // A person with Find My devices gets a tile + › like the other cards (it opens the Find My sheet)
+        const tile = tappable;
         return (
           <div
             key={p.entity}
@@ -164,7 +163,7 @@ function People({ onPerson }: { onPerson?: (entity: string) => void }) {
               <div style={{ fontSize: 12, color: home ? identity[p.color] : c.label }}>{home ? 'Home' : 'Away'}</div>
             </div>
             </div>
-            {tappable && hint && <Icon path={mdiChevronRight} size={tile ? 16 : 18} color={c.label} style={{ marginLeft: tile ? 0 : -4, marginRight: tile ? 2 : 0 }} />}
+            {tile && <Icon path={mdiChevronRight} size={tile ? 16 : 18} color={c.label} style={{ marginLeft: tile ? 0 : -4, marginRight: tile ? 2 : 0 }} />}
           </div>
         );
       })}
