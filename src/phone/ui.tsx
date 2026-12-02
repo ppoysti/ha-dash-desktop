@@ -7,6 +7,10 @@
 import type React from 'react';
 import type { CSSProperties, ReactNode } from 'react';
 import { c } from '../tokens';
+import { Icon } from '../ui';
+
+/** MOCKUP (header-mock): dev switches for comparing variants on the canvas (?hdr=1, ?mop=b). */
+export const mockFlag = (k: string) => new URLSearchParams(location.search).get(k);
 
 export const P = {
   page: 16, // side padding of a tab page
@@ -102,11 +106,19 @@ export const lbl: CSSProperties = { fontSize: 13, fontWeight: 500, color: c.labe
  * Card header shared by the car, AC and vacuum cards (wall and phone): small label, the state in
  * one bold line, then a quiet meta line. `big` is the phone size (state 20 px), the wall uses 15 px.
  */
-export function CardHead({ label, state, stateColour = c.text, meta, big = false, children }: { label: string; state: ReactNode; stateColour?: string; meta?: ReactNode; big?: boolean; children?: ReactNode }) {
+export function CardHead({ label, icon, iconColour, state, stateColour = c.text, meta, big = false, children }: { label: string; icon?: string; iconColour?: string; state: ReactNode; stateColour?: string; meta?: ReactNode; big?: boolean; children?: ReactNode }) {
   return (
     <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12, minWidth: 0 }}>
       <div style={{ flex: 1, minWidth: 0 }}>
-        <div style={lbl}>{label}</div>
+        {icon ? (
+          // Icon + label, like the wall's Outdoor / Indoor / Electricity cards
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+            <Icon path={icon} size={16} color={iconColour ?? c.icon} />
+            <span style={lbl}>{label}</span>
+          </div>
+        ) : (
+          <div style={lbl}>{label}</div>
+        )}
         {big ? (
           <>
             <div className="ellipsis" style={{ fontSize: 20, fontWeight: 600, lineHeight: 1.25, marginTop: 2, color: stateColour }}>

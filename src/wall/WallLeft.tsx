@@ -379,7 +379,7 @@ export function ElectricityRow({ onOpen }: { onOpen: () => void }) {
         <span style={{ fontSize: 26, fontWeight: 600, lineHeight: 1.1, color: v === undefined ? c.text : priceColour(v), ...num }}>{v ?? '–'}</span>
         <span style={{ fontSize: 13, color: c.label, marginLeft: 3 }}>c</span>
         {/* the cheapest hour goes after its price, so the label stays one short word */}
-        {at && <span style={{ fontSize: 13, color: c.textSoft, marginLeft: 6, ...num, letterSpacing: 0 }}>{at}</span>}
+        {at && <span style={{ fontSize: 13, color: c.label, marginLeft: 8, ...num, letterSpacing: 0 }}>{at}</span>}
       </div>
     </div>
   );

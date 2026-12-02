@@ -2,7 +2,7 @@
  * Wall, right column (concept board Main, 30 Nov): the car and AC cards. The vacuum card is the
  * phone's (PhoneVacuum `wall`). Their More views open as sheets over the column (Wall.tsx).
  */
-import { mdiCarElectric, mdiChevronRight, mdiFan, mdiFire, mdiLockOpenVariantOutline, mdiLockOutline, mdiMinus, mdiPlus, mdiPower, mdiSnowflake, mdiThermostatAuto } from '@mdi/js';
+import { mdiAirConditioner, mdiCarElectric, mdiCarElectricOutline, mdiChevronRight, mdiFan, mdiFire, mdiLockOpenVariantOutline, mdiLockOutline, mdiMinus, mdiPlus, mdiPower, mdiSnowflake, mdiThermostatAuto } from '@mdi/js';
 import { Icon } from '../ui';
 import { c, tempColour } from '../tokens';
 import { E } from '../entities';
@@ -11,7 +11,7 @@ import { useConfig } from '../config';
 import { ago, CmdButton, duration, useCarAlerts, useCarCommand, type SubView } from '../sections/Car';
 import { useAc } from '../sections/Climate';
 import { fmtTemp } from '../sections/Weather';
-import { CardHead, lbl, num, P, PBtn, PCard } from '../phone/ui';
+import { CardHead, lbl, mockFlag, num, P, PBtn, PCard } from '../phone/ui';
 
 const C = E.car;
 
@@ -61,7 +61,14 @@ export function CarCard({ open }: { open: (v: SubView) => void }) {
           position: 'relative',
         }}
       >
-        <span style={lbl}>Range</span>
+        {mockFlag('hdr') ? (
+          <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+            <Icon path={mdiCarElectricOutline} size={16} color={charging ? c.green : c.icon} />
+            <span style={lbl}>Car</span>
+          </span>
+        ) : (
+          <span style={lbl}>Range</span>
+        )}
         <div style={{ fontSize: 40, fontWeight: 600, lineHeight: 1.1, ...num }}>
           {range === undefined ? '–' : Math.round(range)}
           <span
@@ -73,7 +80,7 @@ export function CarCard({ open }: { open: (v: SubView) => void }) {
             }}
           >
             {' '}
-            km
+            {mockFlag('hdr') ? 'km range' : 'km'}
           </span>
         </div>
         <div
@@ -200,7 +207,7 @@ export function AcCard({ onMore }: { onMore: () => void }) {
       }}
     >
       <div style={{ gridColumn: 'span 3', minWidth: 0 }}>
-        <CardHead label="AC" state={stateWord} stateColour={stateColour} meta={settings} />
+        <CardHead label="AC" icon={mockFlag('hdr') ? mdiAirConditioner : undefined} iconColour={stateColour} state={stateWord} stateColour={stateColour} meta={settings} />
       </div>
       <PBtn on={on} pressed={on} label={on ? 'Turn AC off' : 'Turn AC on'} onClick={() => call(on ? 'climate.turn_off' : 'climate.turn_on', E.ac)}>
         <Icon path={mdiPower} size={20} color={on ? c.onSelected : c.textSoft} />

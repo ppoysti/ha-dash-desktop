@@ -3,12 +3,12 @@
  * big action. Same data and actions as the wall's floor plan (useVacuumView); the phone shows
  * tiles because a floor plan is too small to tap on a phone.
  */
-import { mdiFloorPlan, mdiHomeImportOutline, mdiPause, mdiPlay, mdiStop } from '@mdi/js';
+import { mdiCheckCircle, mdiCircleOutline, mdiFloorPlan, mdiRobotVacuum, mdiHomeImportOutline, mdiPause, mdiPlay, mdiStop } from '@mdi/js';
 import { HaIcon, Icon, Strip } from '../ui';
 import { c, identity } from '../tokens';
 import { useHass } from '../hass';
 import { useVacuumView, type RoomKind } from '../sections/Vacuum';
-import { CardHead, lbl, num, P, PBtn, PCard } from './ui';
+import { CardHead, lbl, mockFlag, num, P, PBtn, PCard } from './ui';
 
 /**
  * Tile look per room state (concept "dark grey rooms"): every tile is the card grey; the room's
@@ -44,7 +44,7 @@ export function PhoneVacuum({ wall = false, resetKey = 0, style }: { wall?: bool
     // Fills the tab: the room tiles take whatever height is left
     <PCard style={{ flex: '1 0 auto', ...(wall ? { gap: 10 } : {}), ...style }}>
       {/* Same header as the car and AC cards: label, state, battery/dock */}
-      <CardHead label="Robot vacuum" state={word} stateColour={wordColour} meta={meta.map((m) => m.t).join(' · ')} big={!wall} />
+      <CardHead label="Robot vacuum" icon={wall && mockFlag('hdr') ? mdiRobotVacuum : undefined} iconColour={wordColour} state={word} stateColour={wordColour} meta={meta.map((m) => m.t).join(' · ')} big={!wall} />
 
       {alerts.map((a) => (
         <Strip key={a.text} level={a.level}>
@@ -106,9 +106,17 @@ export function PhoneVacuum({ wall = false, resetKey = 0, style }: { wall?: bool
       {wall && idle && (
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 8 }}>
           {/* It always vacuums; Mop is an on/off extra (on = vacuum & mop) */}
-          <PBtn on={mode === 'vac_and_mop'} pressed={mode === 'vac_and_mop'} onClick={() => setMode(mode === 'vac_and_mop' ? 'vacuum' : 'vac_and_mop')} label="Mop as well">
-            Mop
-          </PBtn>
+          {mockFlag('mop') === 'b' ? (
+            // Variant B: same grey as the other buttons; a check mark shows it's on (like the room tiles)
+            <PBtn pressed={mode === 'vac_and_mop'} onClick={() => setMode(mode === 'vac_and_mop' ? 'vacuum' : 'vac_and_mop')} label="Mop as well" style={{ gap: 6 }}>
+              <Icon path={mode === 'vac_and_mop' ? mdiCheckCircle : mdiCircleOutline} size={18} color={mode === 'vac_and_mop' ? c.green : c.label} />
+              Mop
+            </PBtn>
+          ) : (
+            <PBtn on={mode === 'vac_and_mop'} pressed={mode === 'vac_and_mop'} onClick={() => setMode(mode === 'vac_and_mop' ? 'vacuum' : 'vac_and_mop')} label="Mop as well">
+              Mop
+            </PBtn>
+          )}
           {/* Same grey as the buttons around it; the play icon marks it as the action (like the car buttons) */}
           <PBtn disabled={!n} onClick={actions.clean} style={{ gridColumn: 'span 3', gap: 3, fontWeight: 600 }}>
             <Icon path={mdiPlay} size={18} color={!n ? c.disabled : c.text} />
