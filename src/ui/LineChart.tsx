@@ -24,6 +24,7 @@ export function LineChart({
   curve = 'smoother',
   labelWidth = 40,
   bars,
+  vGuideEvery,
   aria,
 }: {
   pts: LinePoint[];
@@ -48,6 +49,8 @@ export function LineChart({
    * scale on the right. With bars, the line drops its fill so the temperature stays the focus.
    */
   bars?: { values: number[]; lo: number; hi: number; scale: string[]; colour: string };
+  /** Faint dotted vertical guides every N hours, counted from now (the now marker has its own line). */
+  vGuideEvery?: number;
   aria: string;
 }) {
   const id = useId().replace(/:/g, '');
@@ -144,6 +147,12 @@ export function LineChart({
             {guides.map((g, i) => (
               <line key={i} x1="0" x2="100" y1={g} y2={g} stroke={c.hairline} strokeWidth={1} vectorEffect="non-scaling-stroke" />
             ))}
+            {vGuideEvery &&
+              pts.map((_, i) =>
+                i !== nowAt && Math.abs(i - nowAt) % vGuideEvery === 0 ? (
+                  <line key={`v${i}`} x1={x(i)} x2={x(i)} y1={0} y2={100} stroke={alpha(c.label, 35)} strokeWidth={1.2} strokeDasharray="2 4" vectorEffect="non-scaling-stroke" />
+                ) : null,
+              )}
             {!bars && <path d={area} fill={`url(#f${id})`} />}
             <path d={d} fill="none" stroke={`url(#l${id})`} strokeWidth={curve === 'sharp' && !step ? 2.5 : 3} strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
             {/* Now: a faint vertical marker */}

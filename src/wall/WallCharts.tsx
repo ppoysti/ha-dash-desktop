@@ -128,6 +128,7 @@ function TempChart({ pts, nowAt, aria, humidity }: { pts: { t: number; v: number
       nowAt={nowAt}
       curve="smoother" // chosen 1 Dec from the canvas comparison (sharp / smooth / smoother)
       bars={humidity && humBars(humidity)}
+      vGuideEvery={4}
       aria={aria}
     />
   );
@@ -193,7 +194,6 @@ export function IndoorSheet({ onClose }: { onClose: () => void }) {
   const rooms = E.rooms.map((r) => ({ ...r, now: useNumber(r.temp), hum: useNumber(r.humidity), hist: useHourlyHistory(r.temp, 12), humHist: useHourlyHistory(r.humidity, 12) }));
   const sel = rooms[pick];
   const pts = sel.hist ?? [];
-  const ex = pts.length ? extremes(pts) : undefined;
   return (
     <ChartSheet
       extra={<IndoorExtra rooms={rooms} />}
@@ -219,25 +219,6 @@ export function IndoorSheet({ onClose }: { onClose: () => void }) {
           onPick: () => setPick(i),
           picked: i === pick,
         })),
-        {
-          name: '',
-          value: '',
-          // Two short lines so both values fit with their decimal
-          body: (
-            <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 2, height: '100%', fontSize: 17, fontWeight: 600, lineHeight: 1.2, ...num }}>
-              {[
-                [up, 'High', ex?.hi.v],
-                [down, 'Low', ex?.lo.v],
-                // arrows only (no words) so the values fit in an equal-width tile
-              ].map(([icon, word, v]) => (
-                <div key={word as string} className="ellipsis" style={{ color: typeof v === 'number' ? tempColour(v) : c.text }}>
-                  <span aria-label={word as string}>{icon}</span>
-                  {typeof v === 'number' ? `${d1(v)}°` : '–'}
-                </div>
-              ))}
-            </div>
-          ),
-        },
       ]}
     >
       <Legend />
@@ -256,7 +237,7 @@ export function IndoorSheet({ onClose }: { onClose: () => void }) {
 
 /** Electricity: now, next hour, lowest (with its hour); bars coloured by price. */
 export function PriceSheet({ onClose }: { onClose: () => void }) {
-  const { now, next, lowest, priceColour } = usePriceSlots();
+  const { now, next, priceColour } = usePriceSlots();
   const v = (x?: number) => (x === undefined ? '–' : <>{x}{unit(' c')}</>);
   return (
     <ChartSheet
@@ -267,7 +248,6 @@ export function PriceSheet({ onClose }: { onClose: () => void }) {
       stats={[
         { name: 'Now', value: v(now), colour: now === undefined ? undefined : priceColour(now) },
         { name: 'Next hour', value: v(next), colour: next === undefined ? undefined : priceColour(next) },
-        { name: <>{down}{lowest ? hhmm00(lowest.t) : 'Lowest'}</>, value: v(lowest?.cents), colour: lowest && priceColour(lowest.cents), wide: true },
       ]}
     >
       <PriceChart labelEvery={LABEL_EVERY} />
@@ -333,35 +313,36 @@ function OutdoorExtra() {
 
 type Room = { name: string; now?: number; hum?: number; hist?: { t: number; v: number }[]; humHist?: { t: number; v: number }[] };
 
-/** Indoor: every room side by side — now, 12 h range, humidity, and which way it is heading. */
+/** Indoor: every room as one table row — 12 h temperature and humidity ranges, change over the last 3 h. */
 function IndoorExtra({ rooms }: { rooms: Room[] }) {
+  const cols = 'repeat(3, minmax(0, 1fr))';
+  const head = { fontSize: 11, color: c.label, textAlign: 'right' } as const;
   return (
-    <Section title="Rooms · last 12 hours">
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+    <Section title="Rooms">
+      <div style={{ display: 'flex', flexDirection: 'column' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: cols, columnGap: 14, paddingBottom: 6, borderBottom: `1px solid ${c.hairline}` }}>
+          <span style={{ ...head, textAlign: 'left' }}>12 h temp</span>
+          <span style={{ ...head, textAlign: 'center' }}>Humidity</span>
+          <span style={head}>Last 3 h</span>
+        </div>
         {rooms.map((r) => {
           const ex = r.hist?.length ? extremes(r.hist) : undefined;
-          // trend: now vs three hours ago
+          // change: now vs three hours ago
           const past = r.hist && r.hist.length > 3 ? r.hist[r.hist.length - 4].v : undefined;
           const diff = r.now !== undefined && past !== undefined ? r.now - past : undefined;
           const hx = r.humHist?.length ? extremes(r.humHist) : undefined;
+          const flat = diff !== undefined && Math.abs(diff) < 0.15;
           return (
-            <div key={r.name} style={{ ...tile, padding: '10px 12px', display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', rowGap: 6, columnGap: 12, fontSize: 15, ...num }}>
-              {/* room name on its own line so it is never cut */}
-              <span className="ellipsis" style={{ gridColumn: '1 / -1', color: c.text, fontWeight: 600 }}>{r.name}</span>
-              <span style={{ color: c.textSoft, whiteSpace: 'nowrap' }}>
-                <span style={{ fontSize: 11, color: c.label, display: 'block' }}>12 h range</span>
-                {ex ? `${d1(ex.lo.v)}–${d1(ex.hi.v)}°` : '–'}
-              </span>
-              <span style={{ color: c.textSoft, whiteSpace: 'nowrap' }}>
-                <span style={{ fontSize: 11, color: c.label, display: 'block' }}>Humidity</span>
-                {hx ? `${Math.round(hx.lo.v)}–${Math.round(hx.hi.v)} %` : '–'}
-              </span>
-              <span style={{ color: c.textSoft, whiteSpace: 'nowrap' }}>
-                <span style={{ fontSize: 11, color: c.label, display: 'block' }}>Last 3 h</span>
+            <div key={r.name} style={{ display: 'grid', gridTemplateColumns: cols, columnGap: 14, alignItems: 'center', rowGap: 2, padding: '8px 0', borderBottom: `1px solid ${c.hairline}`, fontSize: 15, color: c.textSoft, ...num }}>
+              {/* room name on its own line above its numbers, so it is never cut */}
+              <span className="ellipsis" style={{ gridColumn: '1 / -1', fontSize: 13, color: c.text, fontWeight: 600 }}>{r.name}</span>
+              <span style={{ whiteSpace: 'nowrap' }}>{ex ? `${d1(ex.lo.v)}–${d1(ex.hi.v)}°` : '–'}</span>
+              <span style={{ textAlign: 'center', whiteSpace: 'nowrap' }}>{hx ? `${Math.round(hx.lo.v)}–${Math.round(hx.hi.v)} %` : '–'}</span>
+              <span style={{ textAlign: 'right', whiteSpace: 'nowrap', color: diff === undefined || flat ? c.textSoft : diff > 0 ? c.tempWarm : c.lightBlue }}>
                 {diff === undefined ? '–' : (
                   <>
-                    <Icon path={Math.abs(diff) < 0.15 ? mdiArrowRight : diff > 0 ? mdiArrowUp : mdiArrowDown} size={13} color={c.label} style={{ verticalAlign: -1, marginRight: 2 }} />
-                    {diff > 0 ? '+' : ''}{d1(diff)}°
+                    <Icon path={flat ? mdiArrowRight : diff > 0 ? mdiArrowUp : mdiArrowDown} size={13} color="currentColor" style={{ verticalAlign: -1, marginRight: 2 }} />
+                    {flat ? '0.0' : `${diff > 0 ? '+' : ''}${d1(diff)}`}°
                   </>
                 )}
               </span>
@@ -404,7 +385,7 @@ function PriceExtra() {
           {best && <div style={{ fontSize: 13, color: priceColour(Math.round(best.avg)) }}>avg {best.avg.toFixed(1)} c</div>}
         </div>
         <div style={{ ...tile, padding: '10px 12px' }}>
-          <div style={{ fontSize: 12, color: c.label }}>Average, next {known.length} h</div>
+          <div style={{ fontSize: 12, color: c.label }}>{known.length} h average</div>
           <div style={{ fontSize: 20, fontWeight: 600, color: avg === undefined ? c.text : priceColour(Math.round(avg)), ...num }}>{avg === undefined ? '–' : avg.toFixed(1)} {unit('c')}</div>
         </div>
       </div>

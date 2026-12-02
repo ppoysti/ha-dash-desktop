@@ -51,6 +51,7 @@ export function PriceChart({ labelEvery = 3 }: { labelEvery?: number } = {}) {
     <LineChart
       step
       pts={known.map((s, i) => ({ v: s.cents!, label: hourLabel(s.t, i === 0, i, labelEvery) }))}
+      vGuideEvery={4}
       lo={lo}
       hi={hi}
       scale={hi - lo >= 2 ? [`${hi} c`, `${Math.round((hi + lo) / 2)} c`, `${lo} c`] : [`${hi} c`, `${lo} c`]}
