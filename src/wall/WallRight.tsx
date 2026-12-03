@@ -8,7 +8,7 @@ import { c, tempColour } from '../tokens';
 import { E } from '../entities';
 import { useCall, useEntity, useNumber, useStateValue } from '../hass';
 import { useConfig } from '../config';
-import { ago, CmdButton, duration, useCarAlerts, useCarCommand, type SubView } from '../sections/Car';
+import { ago, CmdButton, isStale, duration, useCarAlerts, useCarCommand, type SubView } from '../sections/Car';
 import { useAc } from '../sections/Climate';
 import { fmtTemp } from '../sections/Weather';
 import { CardHead, lbl, num, P, PBtn, PCard } from '../phone/ui';
@@ -131,7 +131,7 @@ export function CarCard({ open }: { open: (v: SubView) => void }) {
           </button>
         ) : (
           <div style={{ fontSize: 13, color: c.label, marginTop: 6 }}>
-            Battery {battery === undefined ? '–' : `${Math.round(battery)} %`} · {ago(updated)}
+            Battery {battery === undefined ? '–' : `${Math.round(battery)} %`} · <span style={{ color: isStale(updated) ? c.amber : undefined }}>{ago(updated)}</span>
           </div>
         )}
       </div>

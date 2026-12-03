@@ -58,6 +58,11 @@ export function useCarAlerts(): CarAlert[] {
 }
 
 /** "12 min ago" / "3 h ago" from an ISO time. */
+/** Car data older than this is shown in amber (e.g. a Bluelink outage on Hyundai's side). */
+export const STALE_HOURS = 6;
+/** True when the car's last update is more than STALE_HOURS old. */
+export const isStale = (iso: string | undefined) => !!iso && Date.now() - Date.parse(iso) > STALE_HOURS * 3600_000;
+
 export function ago(iso: string | undefined) {
   if (!iso) return '–';
   const min = Math.max(0, Math.round((Date.now() - Date.parse(iso)) / 60000));
@@ -325,7 +330,7 @@ export function CarMore({ onDeparture }: { onDeparture?: () => void }) {
   const v12Level = v12LevelOf(v12, useConfig().alerts);
   const levelC = (l?: Level) => (l === 'alert' ? c.red : l === 'warn' ? c.amber : c.text);
   const stats = [
-    { k: 'Updated', icon: mdiClockOutline, v: ago(updated) },
+    { k: 'Updated', icon: mdiClockOutline, v: ago(updated), color: isStale(updated) ? c.amber : undefined },
     { k: 'Location', icon: mdiMapMarkerOutline, v: location(hass) },
     { k: 'Doors & warnings', icon: mdiCarDoor, v: dw.text, color: levelC(dw.level) },
     { k: '12V battery', icon: mdiBatteryHigh, v: v12 === undefined ? '–' : `${Math.round(v12)} %`, color: levelC(v12Level) },
