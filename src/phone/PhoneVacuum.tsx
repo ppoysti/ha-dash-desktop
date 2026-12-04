@@ -67,7 +67,9 @@ export function PhoneVacuum({ wall = false, resetKey = 0, style }: { wall?: bool
         {rooms.map((r) => {
           const { kind, sub } = roomKind(r);
           const l = tileLook(kind, identity[r.color]);
-          const mark = kind === 'picked' ? '✓' : state === 'paused' && kind === 'current' ? 'Paused' : sub;
+          const full = kind === 'picked' ? '✓' : state === 'paused' && kind === 'current' ? 'Paused' : sub;
+          // Wall tiles are narrow: "Cleaning" ran into the next tile, so the current room reads "Now" (amber when paused) / "Here" (error) there, pairing with Next / Done
+          const mark = wall ? ({ Cleaning: 'Now', Paused: 'Now', 'Stopped here': 'Here' } as Record<string, string>)[full] ?? full : full;
           return (
             <button
               key={r.area}
@@ -93,7 +95,11 @@ export function PhoneVacuum({ wall = false, resetKey = 0, style }: { wall?: bool
             >
               <span style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
                 <HaIcon icon={r.icon ?? hass.areas?.[r.area]?.icon ?? undefined} fallback={mdiFloorPlan} size={wall ? 18 : 26} color={l.ic} />
-                {mark && <span style={{ fontSize: 12, fontWeight: 600, color: state === 'paused' && kind === 'current' ? c.amber : l.stC }}>{mark}</span>}
+                {mark && (
+                  <span className="ellipsis" style={{ minWidth: 0, fontSize: 12, fontWeight: 600, color: state === 'paused' && kind === 'current' ? c.amber : l.stC }}>
+                    {mark}
+                  </span>
+                )}
               </span>
               <span className={wall ? 'clamp2' : 'ellipsis'} style={{ width: '100%', fontSize: wall ? 13 : 16, fontWeight: 600, lineHeight: wall ? 1.15 : undefined, color: l.fg }}>
                 {r.name}
