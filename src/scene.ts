@@ -122,7 +122,21 @@ export function phoneStrip(g: SceneGroup, day: boolean, cold: boolean) {
 }
 
 /** Wall clock card picture, 360 × 272 (for the wall restyle). */
+/**
+ * The sun / moon / clouds / rain etc. of the wall scene, in the 360 × 272 coordinates (art area x 262–352,
+ * y 60–150). The Hero draws it in its own layer pinned under the status pill, so it never slides up
+ * behind the pill when the card is wide and short (the landscape layer is cropped from the top then).
+ */
+export function wallArt(g: SceneGroup, day: boolean) {
+  return sceneParts(g, day).art;
+}
+
+/** The landscape layer: sky, the clear-night glow, ground, fog bands, rain/snow over the ground. Art is drawn separately (wallArt). */
 export function wallScene(g: SceneGroup, day: boolean, cold: boolean) {
+  return sceneParts(g, day, cold).land;
+}
+
+function sceneParts(g: SceneGroup, day: boolean, cold = false) {
   const sky = SKY[g][day ? 0 : 1];
   const W = 360;
   const H = 272;
@@ -145,7 +159,9 @@ export function wallScene(g: SceneGroup, day: boolean, cold: boolean) {
     else
       art +=
         `<circle cx="${cx}" cy="${cy}" r="14" fill="${MOON}"/><circle cx="${cx + 6}" cy="${cy - 4}" r="12" fill="${sky}"/>` +
-        `<g fill="${MOON}" opacity=".6">${dots([[276, 70], [344, 128], [282, 140], [340, 64]], 1.1)}</g>` +
+        `<g fill="${MOON}" opacity=".6">${dots([[276, 70], [344, 128], [282, 140], [340, 64]], 1.1)}</g>`;
+    // faint glow on the horizon belongs to the landscape
+    s +=
         `<path d="M-10 180 C 80 164, 170 182, 250 168 S 340 162, 380 160 L380 174 C 300 180, 240 190, 160 188 S 40 194,-10 198Z" fill="#8CD47E" opacity=".14"/>`;
   } else if (g === 'partly') {
     art += day ? `<circle cx="${cx + 8}" cy="${cy - 10}" r="16" fill="${SUN}"/>` : `${stars}<circle cx="${cx + 8}" cy="${cy - 10}" r="12" fill="${MOON}"/><circle cx="${cx + 13}" cy="${cy - 13}" r="10" fill="${sky}"/>`;
@@ -164,7 +180,7 @@ export function wallScene(g: SceneGroup, day: boolean, cold: boolean) {
     if (g === 'snow') art += `<g fill="${MOON}" opacity=".75">${dots([[284, 118], [300, 128], [318, 116], [334, 126], [292, 142], [326, 144], [310, 136]], 2)}</g>`;
     if (g === 'storm') art += `<path d="M314 112 l-8 16 h9 l-6 16 l16 -22 h-9 l6 -10z" fill="${SUN}"/>`;
   }
-  s += art + ground(W, H, 182, day, cold, false);
+  s += ground(W, H, 182, day, cold, false);
   if (g === 'fog')
     s += `<g fill="${MOON}" opacity="${day ? 0.22 : 0.12}"><rect x="-10" y="176" width="380" height="14" rx="7"/><rect x="30" y="198" width="340" height="12" rx="6"/><rect x="-10" y="220" width="300" height="12" rx="6"/></g>`;
   if (g === 'rain' || g === 'storm')
@@ -173,7 +189,7 @@ export function wallScene(g: SceneGroup, day: boolean, cold: boolean) {
       ([[30, 196], [80, 210], [130, 192], [180, 214], [230, 200], [275, 212], [330, 196], [55, 236], [155, 240], [255, 236]] as const).map(([x, y]) => `<path d="M${x} ${y} l-3 9"/>`).join('') +
       '</g>';
   if (g === 'snow') s += `<g fill="${MOON}" opacity=".6">${dots([[30, 196], [80, 212], [130, 190], [180, 214], [230, 200], [275, 210], [340, 196], [105, 232]], 1.8)}</g>`;
-  return s;
+  return { land: s, art };
 }
 
 /**

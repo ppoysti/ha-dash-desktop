@@ -14,7 +14,7 @@ import { useNow, useClockSize } from '../sections/Clock';
 import { CONDITION, conditionIcon, fmtTemp, toMs } from '../sections/Weather';
 import { useStatusSummary } from '../sections/Maintenance';
 import { hhmm00, usePriceSlots } from '../sections/Price';
-import { useIsNight, useScene, wallScene } from '../scene';
+import { useIsNight, useScene, wallArt, wallScene } from '../scene';
 import { lbl, num, P, PCard } from '../phone/ui';
 
 const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
@@ -60,6 +60,14 @@ export function Hero({ offlineSince, onStatus }: { offlineSince?: number; onStat
         dangerouslySetInnerHTML={{
           __html: wallScene(scene.group, scene.day, scene.cold),
         }}
+      />
+      {/* Sun / moon / clouds in their own layer, pinned below the status pill (the landscape above is
+          cropped from the top on wide, short cards, which used to slide the moon behind the pill) */}
+      <svg
+        aria-hidden="true"
+        viewBox="256 54 104 104"
+        style={{ position: 'absolute', top: 52, right: 6, width: '29%', aspectRatio: '1', overflow: 'visible' }}
+        dangerouslySetInnerHTML={{ __html: wallArt(scene.group, scene.day) }}
       />
       <div
         style={{
