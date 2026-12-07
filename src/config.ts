@@ -188,7 +188,7 @@ export const exampleConfig: DashConfig = {
     { entity: 'calendar.holidays', holiday: true },
   ],
   lights: [
-    { key: 'living', name: 'Living', entities: ['light.living_room_ceiling_lamp', 'light.living_room_floor_lamp', 'light.living_room_table_lamp'] },
+    { key: 'living', name: 'Living room', entities: ['light.living_room_ceiling_lamp', 'light.living_room_floor_lamp', 'light.living_room_table_lamp'] },
     { key: 'kitchen', name: 'Kitchen', entities: ['light.kitchen_dining_ceiling_lamp', 'light.kitchen_showcase_lights', 'switch.kitchen_grow_light'] },
     { key: 'bedroom', name: 'Bedroom', entities: ['light.bedroom_lamp_1', 'light.bedroom_lamp_2'] },
     { key: 'hallway', name: 'Hallway', entities: ['light.hallway_light'] },
