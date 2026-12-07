@@ -5,7 +5,7 @@
  */
 import { mdiCheckCircle, mdiCircleOutline, mdiFloorPlan, mdiRobotVacuum, mdiHomeImportOutline, mdiPause, mdiPlay, mdiStop } from '@mdi/js';
 import { HaIcon, Icon, Strip } from '../ui';
-import { c, identity } from '../tokens';
+import { c, identity, levelColour } from '../tokens';
 import { useHass } from '../hass';
 import { useVacuumView, type RoomKind } from '../sections/Vacuum';
 import { CardHead, lbl, num, P, PBtn, PCard } from './ui';
@@ -44,9 +44,21 @@ export function PhoneVacuum({ wall = false, resetKey = 0, style }: { wall?: bool
     // Fills the tab: the room tiles take whatever height is left
     <PCard style={{ flex: '1 0 auto', ...(wall ? { gap: 10 } : {}), ...style }}>
       {/* Same header as the car and AC cards: label, state, battery/dock */}
-      <CardHead label="Robot vacuum" icon={wall ? mdiRobotVacuum : undefined} iconColour={wordColour} state={word} stateColour={wordColour} meta={meta.map((m) => m.t).join(' · ')} big={!wall} />
+      <CardHead
+        label="Robot vacuum"
+        icon={wall ? mdiRobotVacuum : undefined}
+        iconColour={wordColour}
+        state={word}
+        stateColour={wordColour}
+        meta={
+          // On the wall an alert takes the place of the battery/room line instead of a banner: the card has a
+          // fixed height there, and a banner squeezed the room tiles until they were cut off
+          wall && alerts.length ? <span style={{ color: levelColour[alerts[0].level] }}>{alerts.map((a) => a.text).join(' · ')}</span> : meta.map((m) => m.t).join(' · ')
+        }
+        big={!wall}
+      />
 
-      {alerts.map((a) => (
+      {!wall && alerts.map((a) => (
         <Strip key={a.text} level={a.level}>
           {a.text}
         </Strip>
