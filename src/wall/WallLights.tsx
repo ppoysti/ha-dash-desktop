@@ -8,8 +8,8 @@ import { HaIcon, Icon } from '../ui';
 import { alpha, c } from '../tokens';
 import { useConfig } from '../config';
 import { useHass } from '../hass';
-import { TRANSITION, setPower, toLight } from '../sections/Lights';
-import { LightRow } from '../phone/PhoneLights';
+import { TRANSITION, setPower, toLight, type Light } from '../sections/Lights';
+import { LightRow, PRESET_LEVELS } from '../phone/PhoneLights';
 import { P, PBtn, PCard } from '../phone/ui';
 
 /** Lights row along the bottom: a tile per room (bulb toggles, tile opens the room panel) + All lights off. */
@@ -197,6 +197,34 @@ export function LightsRow({ openRoom, onOpen }: { openRoom: string | null; onOpe
 }
 
 /** Room panel over the calendar: every light in the room, All on/off and Close. */
+function LightBlock({ light }: { light: Light }) {
+  const hass = useHass();
+  const dimmable = light.pct !== null;
+  return (
+    <div style={{ background: c.area, borderRadius: P.surface, display: 'flex', flexDirection: 'column' }}>
+      <LightRow light={light} tall={!dimmable} />
+      {dimmable && (
+        <div style={{ display: 'flex', gap: 6, padding: '6px 8px 8px' }}>
+          {PRESET_LEVELS.map((v) => {
+            const at = light.on && Math.abs((light.pct ?? 100) - v) <= 3;
+            return (
+              <button
+                key={v}
+                onClick={() => hass.callService('light', 'turn_on', { brightness_pct: v, transition: 1 }, { entity_id: light.entity }).catch(() => undefined)}
+                aria-label={`${light.name} ${v} %`}
+                aria-pressed={at}
+                style={{ flex: 1, height: 34, borderRadius: 10, fontSize: 14, fontWeight: 600, background: at ? c.warm : c.controlInArea, color: at ? c.onSelected : c.textSoft, fontVariantNumeric: 'tabular-nums' }}
+              >
+                {v} %
+              </button>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function RoomPanel({ roomKey, onClose }: { roomKey: string; onClose: () => void }) {
   const hass = useHass();
   const room = useConfig().lights.find((r) => r.key === roomKey);
@@ -249,9 +277,12 @@ export function RoomPanel({ roomKey, onClose }: { roomKey: string; onClose: () =
           gap: 8,
         }}
       >
-        {ls.map((l) => (
-          <LightRow key={l.entity} light={l} />
-        ))}
+        {/* Two columns: each light is a block with its drag bar and, if dimmable, a line of quick levels */}
+        <div data-empty style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+          {ls.map((l) => (
+            <LightBlock key={l.entity} light={l} />
+          ))}
+        </div>
       </div>
     </PCard>
   );

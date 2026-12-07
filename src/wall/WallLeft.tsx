@@ -16,11 +16,12 @@ import { useStatusSummary } from '../sections/Maintenance';
 import { hhmm00, usePriceSlots } from '../sections/Price';
 import { useIsNight, useScene, wallArt, wallScene } from '../scene';
 import { lbl, num, P, PCard } from '../phone/ui';
+import { WarningPill } from './Warnings';
 
 const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
 /** Clock card: the weather picture with the date, the status pill (opens System status) and the clock. */
-export function Hero({ offlineSince, onStatus }: { offlineSince?: number; onStatus: () => void }) {
+export function Hero({ offlineSince, onStatus, onWarnings }: { offlineSince?: number; onStatus: () => void; onWarnings: () => void }) {
   const now = useNow();
   const scene = useScene();
   const { statusWord, statusColour, m } = useStatusSummary();
@@ -151,6 +152,10 @@ export function Hero({ offlineSince, onStatus }: { offlineSince?: number; onStat
         }}
       >
         {hh}:{mm}
+      </div>
+      {/* FMI warning, bottom left on the landscape (below the clock) */}
+      <div style={{ position: 'absolute', left: 14, right: 14, bottom: 12, display: 'flex' }}>
+        <WarningPill onOpen={onWarnings} />
       </div>
     </section>
   );

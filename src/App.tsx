@@ -21,6 +21,7 @@ import { ClimateCard, ElectricityRow, Hero } from './wall/WallLeft';
 import { IndoorSheet, OutdoorSheet, PriceSheet } from './wall/WallCharts';
 import { AcCard, CarCard, CarSummary } from './wall/WallRight';
 import { LightsRow, RoomPanel } from './wall/WallLights';
+import { WarningsList } from './wall/Warnings';
 
 /** When the connection to HA drops: clock shows "Offline · N min", everything else dims to 45 %. */
 export function useOfflineSince(): number | undefined {
@@ -116,7 +117,7 @@ export function App() {
   const { colors, behaviour } = useConfig();
   const { resetKey, poke } = useAutoReturn(Math.max(0.5, behaviour.idle_minutes) * 60_000);
   const leak = hass.states[E.leak];
-  const [left, setLeft] = useState<null | 'price' | 'maint' | 'outdoor' | 'indoor'>(null);
+  const [left, setLeft] = useState<null | 'price' | 'maint' | 'outdoor' | 'indoor' | 'warn'>(null);
   const [room, setRoom] = useState<string | null>(null);
   const [findMy, setFindMy] = useState<string | null>(null);
   const [right, setRight] = useState<SubView>(null);
@@ -155,9 +156,10 @@ export function App() {
         ...paletteVars(colors),
       }}
     >
-      {/* Left: clock on the weather picture, outdoor, indoor + electricity */}
-      <div style={column}>
-        <Hero offlineSince={offlineSince} onStatus={() => setLeft(left === 'maint' ? null : 'maint')} />
+      {/* Left: clock on the weather picture, outdoor, indoor + electricity.
+          Columns are placed explicitly, so the room panel can span 2–3 without pushing them around. */}
+      <div style={{ ...column, gridColumn: 1, gridRow: 1 }}>
+        <Hero offlineSince={offlineSince} onStatus={() => setLeft(left === 'maint' ? null : 'maint')} onWarnings={() => setLeft(left === 'warn' ? null : 'warn')} />
         {/* One card for outdoor + indoor, electricity as a strip below.
             Can shrink (and clips) if the card is ever shorter than planned. */}
         <div style={{ ...column, flex: '1 0.01 auto', overflow: 'hidden', justifyContent: 'space-between', ...dim }}>
@@ -168,6 +170,11 @@ export function App() {
         {left === 'price' && <PriceSheet onClose={() => setLeft(null)} />}
         {left === 'outdoor' && <OutdoorSheet onClose={() => setLeft(null)} />}
         {left === 'indoor' && <IndoorSheet onClose={() => setLeft(null)} />}
+        {left === 'warn' && (
+          <Sheet title="Weather warnings" onClose={() => setLeft(null)}>
+            <WarningsList />
+          </Sheet>
+        )}
         {left === 'maint' && (
           <Sheet title="System status" onClose={() => setLeft(null)}>
             <Maintenance />
@@ -175,15 +182,14 @@ export function App() {
         )}
       </div>
 
-      {/* Middle: the week; a light room opens over it */}
-      <div style={{ ...column, ...dim }}>
+      {/* Middle: the week */}
+      <div style={{ ...column, gridColumn: 2, gridRow: 1, ...dim }}>
         <Calendar onPerson={setFindMy} />
-        {room && <RoomPanel roomKey={room} onClose={() => setRoom(null)} />}
         {findMy && !room && <FindMy person={findMy} onClose={() => setFindMy(null)} />}
       </div>
 
       {/* Right: car, AC, vacuum */}
-      <div style={{ ...column, overflow: 'hidden', ...dim }}>
+      <div style={{ ...column, gridColumn: 3, gridRow: 1, overflow: 'hidden', ...dim }}>
         <CarCard open={setRight} />
         <AcCard onMore={() => setRight('ac')} />
         <PhoneVacuum wall resetKey={resetKey} style={{ flex: '1 1 0', minHeight: 160 }} />
@@ -201,8 +207,15 @@ export function App() {
         )}
       </div>
 
+      {/* A light room opens over the week and the right column, so each light has room for its quick levels */}
+      {room && (
+        <div style={{ gridColumn: '2 / 4', gridRow: 1, position: 'relative', zIndex: 5, minHeight: 0, ...dim }}>
+          <RoomPanel roomKey={room} onClose={() => setRoom(null)} />
+        </div>
+      )}
+
       {/* Lights along the bottom */}
-      <div style={{ gridColumn: '1 / -1', display: 'flex', minHeight: 0, ...dim }}>
+      <div style={{ gridColumn: '1 / -1', gridRow: 2, display: 'flex', minHeight: 0, ...dim }}>
         <LightsRow openRoom={room} onOpen={setRoom} />
       </div>
 

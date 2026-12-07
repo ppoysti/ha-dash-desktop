@@ -8,12 +8,13 @@ import { createContext, useContext } from 'react';
  *     - { entity: person.someone, name: Someone, color: green,
  *         find_my: [device_tracker.someones_iphone] }   # iCloud trackers (phones)
  *   find_my_account: someone@example.com   # Apple Account the iCloud integration signed in with
+ *   weather_warnings: sensor.home_warning_level   # FMI Open Data warning-level sensor (optional)
  *   calendars:
  *     - { entity: calendar.someone, person: Someone }
  *     - { entity: calendar.holidays, holiday: true }
  *   lights:                       # tabs in order; switch.* = on/off only
  *     - key: living
- *       name: Living
+ *       name: Living room
  *       icon: mdi:television
  *       entities: [light.a, { entity: light.b, name: Floor lamp, icon: mdi:floor-lamp }]
  *   fallback_light: light.hallway   # "All lights off" when already off → this at 50 %
@@ -161,6 +162,8 @@ export interface DashConfig {
   car_image?: string;
   /** Apple Account of the iCloud integration — needed for icloud.play_sound. */
   find_my_account?: string;
+  /** FMI Open Data warning-level sensor; its warnings show on the clock card. */
+  weather_warnings?: string;
   vacuum: { viewBox: string; rooms: VacuumRoomConfig[] };
   /** Colour overrides, e.g. { green: '#5BD69A' } — keys from `palette` in src/tokens.ts. */
   colors: Record<string, string>;
@@ -172,6 +175,7 @@ export interface DashConfig {
 
 export const exampleConfig: DashConfig = {
   find_my_account: 'someone@example.com',
+  weather_warnings: 'sensor.home_warning_level',
   colors: {},
   layout: 'auto',
   price: defaultPrice,
@@ -233,6 +237,7 @@ export function resolveConfig(raw: Partial<DashConfig> | undefined): DashConfig 
     nordpool: raw?.nordpool ?? exampleConfig.nordpool,
     car_image: raw?.car_image,
     find_my_account: raw?.find_my_account,
+    weather_warnings: raw?.weather_warnings,
     ignore_offline: raw?.ignore_offline ?? [],
     vacuum: raw?.vacuum ?? exampleConfig.vacuum,
     colors: raw?.colors ?? {},

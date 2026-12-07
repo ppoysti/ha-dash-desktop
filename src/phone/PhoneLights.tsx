@@ -87,7 +87,11 @@ export function PhoneLights() {
  * dragged value until HA reports a brightness close to it (or 3 s pass), so late state updates
  * from the drag don't make it jump back.
  */
-export function LightRow({ light }: { light: Light }) {
+/** Quick brightness levels under each dimmable light in the wall's room panel. */
+export const PRESET_LEVELS = [25, 50, 75, 100];
+
+/** `tall`: fill the height it's given (an on/off light next to a light that has presets). */
+export function LightRow({ light, tall }: { light: Light; tall?: boolean }) {
   const hass = useHass();
   const dimmable = light.pct !== null;
   // Dragged position in % (fractional, for the fill); null when not dragging / settled
@@ -195,7 +199,9 @@ export function LightRow({ light }: { light: Light }) {
       aria-valuenow={dimmable ? pct : undefined}
       style={{
         position: 'relative',
-        height: 56,
+        height: tall ? undefined : 56,
+        minHeight: 56,
+        flex: tall ? 1 : undefined,
         borderRadius: P.surface,
         background: c.area,
         overflow: 'hidden',

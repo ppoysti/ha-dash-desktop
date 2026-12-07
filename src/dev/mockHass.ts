@@ -85,6 +85,15 @@ const initial: HassEntity[] = [
   ent('binary_sensor.roborock_qrevo_s_water_shortage', 'off'),
   ent('binary_sensor.roborock_qrevo_s_dock_clean_water_box', 'off'),
   ent('binary_sensor.roborock_qrevo_s_dock_dirty_water_box', 'off'),
+  // ?warn=now (one in force + one upcoming), ?warn=soon (upcoming only)
+  (() => {
+    const q = new URLSearchParams(location.search).get('warn');
+    const h = (n: number) => new Date(Date.now() + n * 3600000).toISOString();
+    const wind = { id: 'w1', type: 'wind', level: 'yellow', event: 'Wind warning for land areas', headline: 'Wind warning for land areas: gusts of 20 m/s from the evening on', impacts: 'Fallen trees may cut power and block roads.', onset: h(q === 'now' ? -2 : 20), expires: h(q === 'now' ? 6 : 30) };
+    const road = { id: 'w2', type: 'trafficWeather', level: 'orange', event: 'Traffic weather warning', headline: 'Traffic weather warning: very bad road conditions because of snow', impacts: 'Driving will be very difficult.', onset: h(26), expires: h(38) };
+    const list = q === 'now' ? [wind, road] : q === 'soon' ? [wind] : [];
+    return ent('sensor.home_warning_level', q === 'now' ? 'yellow' : 'none', { warnings: list, active_warnings: q === 'now' ? 1 : 0 });
+  })(),
   ent('binary_sensor.kitchen_leak_sensor_water_leak', new URLSearchParams(location.search).get('leak') ? 'on' : 'off'),
   ent('sensor.backup_last_successful_automatic_backup', new Date(Date.now() - 18 * 3600_000).toISOString()),
   ent('sensor.hallway_motion_sensor_battery', '55', { device_class: 'battery', friendly_name: 'Hallway motion sensor battery' }),
