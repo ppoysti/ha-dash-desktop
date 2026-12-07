@@ -102,20 +102,28 @@ const unit = (u: string) => <span style={{ fontSize: 13, color: c.label, fontWei
 const up = <Icon path={mdiArrowUp} size={12} color={c.label} style={{ marginRight: 2, verticalAlign: -1 }} />;
 const down = <Icon path={mdiArrowDown} size={12} color={c.label} style={{ marginRight: 2, verticalAlign: -1 }} />;
 
+/** Smallest temperature range a chart shows, in °C (7 Dec: was 1 °C, which made small drifts look dramatic). */
+const MIN_SPAN = 4;
+
 /** Temperatures as a smooth line (monotone spline), coloured by temperature, scale on the left. `nowAt` = index of the current hour. */
 function TempChart({ pts, nowAt, aria, humidity }: { pts: { t: number; v: number }[]; nowAt: number; aria: string; humidity?: number[] }) {
   const vs = pts.map((p) => p.v);
-  // Cover at least 1 °C, centred on the data: a sensor stepping between 23.6 and 23.7 would otherwise
-  // fill the whole height (a square wave) and the three scale labels would read the same.
-  const mid = (Math.max(...vs) + Math.min(...vs)) / 2;
-  const hi = Math.max(Math.max(...vs), mid + 0.5);
-  const lo = Math.min(Math.min(...vs), mid - 0.5);
+  // Cover at least MIN_SPAN °C on whole degrees (an even span, so the middle label is whole too), centred on
+  // the data. A room drifting 22.4–23.1 would otherwise fill the whole height and look like big swings;
+  // a fixed 18–28 range was rejected (7 Dec) because the chart is too small for day-to-day changes to show.
+  const dLo = Math.min(...vs);
+  const dHi = Math.max(...vs);
+  const span = Math.max(MIN_SPAN, 2 * Math.ceil((Math.ceil(dHi) - Math.floor(dLo)) / 2));
+  let lo = Math.round((dLo + dHi) / 2 - span / 2);
+  if (lo > dLo) lo = Math.floor(dLo);
+  if (lo + span < dHi) lo = Math.ceil(dHi) - span;
+  const hi = lo + span;
   return (
     <LineChart
       pts={pts.map((p, i) => ({ v: p.v, label: hourLabel(p.t, i === nowAt, Math.abs(i - nowAt), LABEL_EVERY) }))}
       lo={lo}
       hi={hi}
-      scale={[`${d1(hi)}°`, `${d1((hi + lo) / 2)}°`, `${d1(lo)}°`]}
+      scale={[`${hi}°`, `${(hi + lo) / 2}°`, `${lo}°`]}
       colourAt={tempColour}
       nowAt={nowAt}
       curve="smoother" // chosen 1 Dec from the canvas comparison (sharp / smooth / smoother)
