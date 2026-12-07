@@ -107,7 +107,7 @@ const MIN_SPAN = 4;
 
 /** Temperatures as a smooth line (monotone spline), coloured by temperature, scale on the left. `nowAt` = index of the current hour. */
 /** `scaleFrom`: values the scale must cover (Indoor passes every room's, so switching rooms keeps one scale). */
-function TempChart({ pts, nowAt, aria, humidity, scaleFrom }: { pts: { t: number; v: number }[]; nowAt: number; aria: string; humidity?: number[]; scaleFrom?: number[] }) {
+function TempChart({ pts, nowAt, aria, humidity, scaleFrom, humScaleFrom }: { pts: { t: number; v: number }[]; nowAt: number; aria: string; humidity?: number[]; scaleFrom?: number[]; humScaleFrom?: number[] }) {
   const vs = scaleFrom?.length ? scaleFrom : pts.map((p) => p.v);
   // Cover at least MIN_SPAN °C on whole degrees (an even span, so the middle label is whole too), centred on
   // the data. A room drifting 22.4–23.1 would otherwise fill the whole height and look like big swings;
@@ -128,7 +128,7 @@ function TempChart({ pts, nowAt, aria, humidity, scaleFrom }: { pts: { t: number
       colourAt={tempColour}
       nowAt={nowAt}
       curve="smoother" // chosen 1 Dec from the canvas comparison (sharp / smooth / smoother)
-      bars={humidity && humBars(humidity)}
+      bars={humidity && humBars(humidity, humScaleFrom)}
       vGuideEvery={4}
       aria={aria}
     />
@@ -138,11 +138,13 @@ function TempChart({ pts, nowAt, aria, humidity, scaleFrom }: { pts: { t: number
 /** One decimal ("23.6", "−4.2"): indoor swings are often under a degree, whole degrees would all read the same. */
 const d1 = (v: number) => (Math.round(v * 10) / 10).toFixed(1).replace('-', '−');
 
-/** Humidity as muted bars (scale on the right, at least a 10 % span so small swings stay small). */
-const humBars = (vs: number[]) => {
-  const m = (Math.max(...vs) + Math.min(...vs)) / 2;
-  const hi = Math.max(Math.max(...vs), m + 5);
-  const lo = Math.min(Math.min(...vs), m - 5);
+/** Humidity as muted bars (scale on the right, at least a 10 % span so small swings stay small).
+ *  `from`: values the scale must cover (Indoor passes every room's, so all rooms share one scale). */
+const humBars = (vs: number[], from?: number[]) => {
+  const all = from?.length ? from : vs;
+  const m = (Math.max(...all) + Math.min(...all)) / 2;
+  const hi = Math.max(Math.max(...all), m + 5);
+  const lo = Math.min(Math.min(...all), m - 5);
   return { values: vs, lo, hi, scale: [`${Math.round(hi)}%`, `${Math.round((hi + lo) / 2)}%`, `${Math.round(lo)}%`], colour: alpha(c.lightBlue, 16) };
 };
 
@@ -229,6 +231,7 @@ export function IndoorSheet({ onClose }: { onClose: () => void }) {
           nowAt={pts.length - 1}
           // one scale for all rooms (7 Dec), so tapping between them compares like with like
           scaleFrom={rooms.flatMap((r) => (r.hist ?? []).map((p) => p.v))}
+          humScaleFrom={rooms.flatMap((r) => (r.humHist ?? []).map((p) => p.v))}
           // humidity per hour, matched to the temperature hours
           humidity={sel.humHist && pts.map((p) => sel.humHist!.find((h) => h.t === p.t)?.v ?? NaN).every(Number.isFinite) ? pts.map((p) => sel.humHist!.find((h) => h.t === p.t)!.v) : undefined}
           aria={`${sel.name} temperature and humidity, last 12 hours`}
