@@ -12,7 +12,7 @@ import './editor/element';
 import interWoff2 from '@fontsource-variable/inter/files/inter-latin-wght-normal.woff2';
 
 const TAG = 'ha-dash-card';
-const VERSION = '0.4.16';
+const VERSION = '0.4.17';
 
 /** @font-face must live in the document, not the shadow root. Added once. */
 function ensureFont() {
