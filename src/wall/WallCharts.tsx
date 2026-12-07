@@ -106,8 +106,9 @@ const down = <Icon path={mdiArrowDown} size={12} color={c.label} style={{ margin
 const MIN_SPAN = 4;
 
 /** Temperatures as a smooth line (monotone spline), coloured by temperature, scale on the left. `nowAt` = index of the current hour. */
-function TempChart({ pts, nowAt, aria, humidity }: { pts: { t: number; v: number }[]; nowAt: number; aria: string; humidity?: number[] }) {
-  const vs = pts.map((p) => p.v);
+/** `scaleFrom`: values the scale must cover (Indoor passes every room's, so switching rooms keeps one scale). */
+function TempChart({ pts, nowAt, aria, humidity, scaleFrom }: { pts: { t: number; v: number }[]; nowAt: number; aria: string; humidity?: number[]; scaleFrom?: number[] }) {
+  const vs = scaleFrom?.length ? scaleFrom : pts.map((p) => p.v);
   // Cover at least MIN_SPAN °C on whole degrees (an even span, so the middle label is whole too), centred on
   // the data. A room drifting 22.4–23.1 would otherwise fill the whole height and look like big swings;
   // a fixed 18–28 range was rejected (7 Dec) because the chart is too small for day-to-day changes to show.
@@ -226,6 +227,8 @@ export function IndoorSheet({ onClose }: { onClose: () => void }) {
         <TempChart
           pts={pts}
           nowAt={pts.length - 1}
+          // one scale for all rooms (7 Dec), so tapping between them compares like with like
+          scaleFrom={rooms.flatMap((r) => (r.hist ?? []).map((p) => p.v))}
           // humidity per hour, matched to the temperature hours
           humidity={sel.humHist && pts.map((p) => sel.humHist!.find((h) => h.t === p.t)?.v ?? NaN).every(Number.isFinite) ? pts.map((p) => sel.humHist!.find((h) => h.t === p.t)!.v) : undefined}
           aria={`${sel.name} temperature and humidity, last 12 hours`}
