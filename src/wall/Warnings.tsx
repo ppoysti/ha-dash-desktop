@@ -99,8 +99,12 @@ export function useWarnings(): { now: Warning[]; soon: Warning[] } {
  * severe upcoming one ("Wind tomorrow 06:00", outlined). "+N" when there are more. Nothing without warnings.
  */
 export function WarningPill({ onOpen }: { onOpen: () => void }) {
-  const { now: active, soon } = useWarnings();
+  const { now: active, soon: all } = useWarnings();
   const now = useNow();
+  // Upcoming warnings only when they start today or tomorrow (8 Dec: a Friday road warning on Tuesday was too early);
+  // the sheet still lists them all.
+  const endOfTomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 2);
+  const soon = all.filter((w) => !w.onset || new Date(w.onset) < endOfTomorrow);
   const w = active[0] ?? soon[0];
   if (!w) return null;
   const inForce = !!active[0];
